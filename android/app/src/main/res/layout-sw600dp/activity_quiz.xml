@@ -1,10 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
 平板 / 带笔墨水屏（宽度 ≥ 600dp，横竖屏都用这一份）：
-- 左边：整张卷子，题目竖着排（第 1 题、第 2 题、第 3 题……跟卷子一样），可以上下滑
-- 右边：草稿本（给笔写字/列竖式），可收起
-- 底部：切题 / 打开键盘（点输入框也会弹数字键盘）
-数字键盘是浮层，盖在试卷下方，不挤占卷子的位置。
+- 左边：整张卷子，题目竖着排（第 1 题、第 2 题…），每题下面是一个大答题框，**直接用笔写答案**（不弹数字键盘按钮）
+- 右边：草稿本 + 「确定 / 清空」
+写进去的字由系统手写输入法识别成数字（App 不弹系统键盘，只用一个透明的接收入口）
 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
@@ -37,7 +36,7 @@
                 android:layout_height="wrap_content"
                 android:text="100 以内加法"
                 android:textColor="@color/ink"
-                android:textSize="24sp"
+                android:textSize="28sp"
                 android:textStyle="bold" />
 
             <TextView
@@ -47,7 +46,7 @@
                 android:layout_marginTop="2dp"
                 android:text="第 1 / 10 题"
                 android:textColor="@color/ink"
-                android:textSize="17sp" />
+                android:textSize="18sp" />
         </LinearLayout>
 
         <TextView
@@ -57,19 +56,20 @@
             android:layout_marginEnd="10dp"
             android:text=""
             android:textColor="@color/ink_soft"
-            android:textSize="17sp" />
+            android:textSize="18sp" />
 
         <TextView
             android:id="@+id/q_share"
             android:layout_width="wrap_content"
-            android:layout_height="52dp"
+            android:layout_height="56dp"
             android:background="@drawable/bg_box"
             android:gravity="center"
-            android:paddingStart="16dp"
-            android:paddingEnd="16dp"
+            android:paddingStart="18dp"
+            android:paddingEnd="18dp"
             android:text="发送给家长"
             android:textColor="@color/ink"
-            android:textSize="17sp" />
+            android:textSize="18sp"
+            android:textStyle="bold" />
     </LinearLayout>
 
     <!-- 进度点 -->
@@ -82,7 +82,7 @@
         android:paddingEnd="18dp"
         android:paddingBottom="4dp" />
 
-    <!-- 中部：左 试卷列表（竖排） + 右 草稿本面板 -->
+    <!-- 中部：左 试卷列表（竖排） + 右 草稿本 -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
@@ -105,19 +105,18 @@
                 android:paddingStart="18dp"
                 android:paddingTop="4dp"
                 android:paddingEnd="18dp"
-                android:paddingBottom="16dp" />
+                android:paddingBottom="96dp" />
         </ScrollView>
 
-        <!-- 草稿本面板（横屏时右侧并排） -->
+        <!-- 右侧草稿本 -->
         <LinearLayout
             android:id="@+id/q_scratch_panel"
-            android:layout_width="380dp"
+            android:layout_width="340dp"
             android:layout_height="match_parent"
             android:background="@color/bg"
             android:orientation="vertical"
             android:paddingEnd="12dp"
-            android:paddingBottom="8dp"
-            android:visibility="gone">
+            android:paddingBottom="8dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -131,20 +130,21 @@
                     android:layout_weight="1"
                     android:text="草稿本"
                     android:textColor="@color/ink"
-                    android:textSize="18sp"
+                    android:textSize="20sp"
                     android:textStyle="bold" />
 
                 <TextView
                     android:id="@+id/q_scratch_clear"
                     android:layout_width="wrap_content"
-                    android:layout_height="48dp"
+                    android:layout_height="52dp"
                     android:background="@drawable/bg_box"
                     android:gravity="center"
-                    android:paddingStart="14dp"
-                    android:paddingEnd="14dp"
-                    android:text="清空草稿"
+                    android:paddingStart="16dp"
+                    android:paddingEnd="16dp"
+                    android:text="清空"
                     android:textColor="@color/ink"
-                    android:textSize="17sp" />
+                    android:textSize="18sp"
+                    android:textStyle="bold" />
             </LinearLayout>
 
             <com.lonecho.kidsmath.ui.ScratchView
@@ -157,64 +157,11 @@
         </LinearLayout>
     </LinearLayout>
 
-    <!-- 底部操作条 -->
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:paddingStart="14dp"
-        android:paddingTop="6dp"
-        android:paddingEnd="14dp"
-        android:paddingBottom="10dp">
-
-        <TextView
-            android:id="@+id/q_tab_pad"
-            android:layout_width="0dp"
-            android:layout_height="56dp"
-            android:layout_weight="1"
-            android:background="@drawable/bg_box"
-            android:gravity="center"
-            android:text="数字键盘"
-            android:textColor="@color/ink"
-            android:textSize="18sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:id="@+id/q_tab_scratch"
-            android:layout_width="0dp"
-            android:layout_height="56dp"
-            android:layout_marginStart="10dp"
-            android:layout_weight="1"
-            android:background="@drawable/bg_box"
-            android:gravity="center"
-            android:text="草稿本"
-            android:textColor="@color/ink"
-            android:textSize="18sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:id="@+id/q_submit"
-            android:layout_width="0dp"
-            android:layout_height="56dp"
-            android:layout_marginStart="10dp"
-            android:layout_weight="1"
-            android:background="@drawable/bg_box_inverse"
-            android:gravity="center"
-            android:text="确定"
-            android:textColor="@color/on_primary"
-            android:textSize="18sp"
-            android:textStyle="bold" />
-    </LinearLayout>
-
-    <!-- 数字键盘浮层（底部覆盖） -->
+    <!-- 键盘浮层（平板隐藏，不显示按钮键盘；保留占位以免代码引用空） -->
     <LinearLayout
         android:id="@+id/q_keypad"
         android:layout_width="match_parent"
-        android:layout_height="340dp"
-        android:layout_gravity="bottom"
-        android:background="@color/bg"
+        android:layout_height="0dp"
         android:orientation="vertical"
-        android:paddingStart="10dp"
-        android:paddingEnd="10dp"
-        android:paddingBottom="14dp" />
+        android:visibility="gone" />
 </LinearLayout>

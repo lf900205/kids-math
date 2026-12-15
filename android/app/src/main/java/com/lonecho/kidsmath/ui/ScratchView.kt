@@ -10,8 +10,8 @@ import android.view.MotionEvent
 import android.view.View
 
 /**
- * 草稿本：手指/触控笔在空白区域自由画线，用于竖式计算、画图打草稿。
- * 纯黑白（墨水屏友好），不做平滑动画。
+ * 手写板（草稿本 / 手写答题区）：手指或触控笔在区域里自由写，黑白墨水屏友好，无动画。
+ * 不依赖任何识别模型——识别由 App 的 Handwriting 输入法或调用方处理；这里只负责「画」和「清空」。
  */
 class ScratchView @JvmOverloads constructor(
     context: Context,
@@ -29,6 +29,8 @@ class ScratchView @JvmOverloads constructor(
     }
     private val paths = ArrayList<Path>()
     private var current: Path? = null
+    /** 笔迹变化回调（用于「写了就显示」等）。 */
+    var onChanged: (() -> Unit)? = null
 
     var strokeWidthDp: Float = 3f
         set(value) {
@@ -49,17 +51,20 @@ class ScratchView @JvmOverloads constructor(
                 p.moveTo(event.x, event.y)
                 paths.add(p)
                 current = p
+                onChanged?.invoke()
                 invalidate()
                 return true
             }
             MotionEvent.ACTION_MOVE -> {
                 current?.lineTo(event.x, event.y)
+                onChanged?.invoke()
                 invalidate()
                 return true
             }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                 current?.lineTo(event.x, event.y)
                 current = null
+                onChanged?.invoke()
                 invalidate()
                 return true
             }
@@ -67,10 +72,11 @@ class ScratchView @JvmOverloads constructor(
         return super.onTouchEvent(event)
     }
 
-    /** 清空草稿。 */
+    /** 清空。 */
     fun clear() {
         paths.clear()
         current = null
+        onChanged?.invoke()
         invalidate()
     }
 
