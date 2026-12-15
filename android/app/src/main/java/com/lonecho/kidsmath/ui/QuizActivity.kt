@@ -251,7 +251,7 @@ class QuizActivity : AppCompatActivity() {
 
     private fun renderPrompt(q: Question) {
         tvPrompt.text = q.prompt
-        tvPrompt.textSize = if (topic.sectionId == Subjects.SEC_WORD || q.visual != null || q.table != null) 28f else 46f
+        tvPrompt.textSize = if (topic.sectionId == Subjects.SEC_WORD || q.visual != null || q.table != null) 26f else 42f
     }
 
     private fun renderTable(q: Question) {
@@ -261,13 +261,13 @@ class QuizActivity : AppCompatActivity() {
         for (row in t) {
             val tv = TextView(this)
             tv.text = row
-            tv.textSize = 22f
+            tv.textSize = 20f
             tv.setTextColor(Color.BLACK)
             tv.gravity = Gravity.CENTER
-            tv.setPadding(dp(10), dp(8), dp(10), dp(8))
+            tv.setPadding(dp(10), dp(5), dp(10), dp(5))
             tv.setBackgroundResource(R.drawable.bg_box)
             val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-            lp.bottomMargin = dp(6)
+            lp.bottomMargin = dp(4)
             tv.layoutParams = lp
             tableBox.addView(tv)
         }
@@ -307,13 +307,13 @@ class QuizActivity : AppCompatActivity() {
         val ll = LinearLayout(this)
         ll.orientation = LinearLayout.HORIZONTAL
         ll.gravity = Gravity.CENTER
-        val show = n.coerceAtMost(10)
+        val show = n.coerceAtMost(8)
         val sb = StringBuilder()
         repeat(show) { sb.append(emoji) }
-        if (n > 10) sb.append(" ×$n")
+        if (n > 8) sb.append(" ×$n")
         val tv = TextView(this)
         tv.text = sb.toString()
-        tv.textSize = 30f
+        tv.textSize = 26f
         tv.setTextColor(Color.BLACK)
         ll.addView(tv)
         val lab = TextView(this)

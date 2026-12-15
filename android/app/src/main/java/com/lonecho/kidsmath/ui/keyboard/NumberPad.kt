@@ -1,16 +1,16 @@
 package com.lonecho.kidsmath.ui.keyboard
 
 import android.view.Gravity
-import android.widget.LinearLayout
-import android.widget.TextView
 import android.view.View
 import android.view.ViewGroup
+import android.widget.LinearLayout
+import android.widget.TextView
 import com.lonecho.kidsmath.R
-import kotlin.math.max
 
 /**
- * 屏幕数字键盘（4 列 × 4 行：1-9、0、退格、确定）。不依赖系统键盘。
- * 墨水屏：无动画；按下 = 反白瞬时态。
+ * 屏幕数字键盘（4 列 × 4 行：1-9、0/⌫/确定）。不依赖系统键盘。
+ * 布局：行 1 [1 2 3 ⌫]，行 2 [4 5 6 空]，行 3 [7 8 9 确定]，行 4 [0（占 2 格） 空 空]。
+ * 自适应父容器高度：每行 weight=1，每键 height=match_parent。
  */
 class NumberPad(
     private val container: LinearLayout,
@@ -18,67 +18,54 @@ class NumberPad(
     private val onBackspace: () -> Unit,
     private val onConfirm: () -> Unit,
 ) {
-    private val rows = listOf(
-        listOf("1", "2", "3"),
-        listOf("4", "5", "6"),
-        listOf("7", "8", "9"),
-    )
+    private val gap: Int = (container.resources.displayMetrics.density * 8).toInt()
 
     fun build() {
         container.removeAllViews()
         container.orientation = LinearLayout.VERTICAL
-        val density = container.resources.displayMetrics.density
-        val gap = (10 * density).toInt()
-
-        for ((ri, row) in rows.withIndex()) {
+        val digits = listOf(
+            listOf("1", "2", "3"),
+            listOf("4", "5", "6"),
+            listOf("7", "8", "9"),
+        )
+        for ((ri, row) in digits.withIndex()) {
             val ll = LinearLayout(container.context)
             ll.orientation = LinearLayout.HORIZONTAL
-            ll.layoutParams = LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f
-            )
-            for ((ci, label) in row.withIndex()) {
-                ll.addView(key(label, accent = false), weighted(ci, gap))
+            ll.layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f)
+            row.forEachIndexed { ci, label ->
+                ll.addView(key(label, 34f) { onDigit(label[0]) }, cell(ci))
             }
-            // 第 4 列：第 1 行退格，第 2 行空，第 3 行确定（跨两行不好做，放第 3 行）
             when (ri) {
-                0 -> ll.addView(key("⌫", accent = false) { onBackspace() }, weighted(3, gap, left = gap))
-                1 -> ll.addView(emptyCell(), weighted(3, gap, left = gap))
-                else -> ll.addView(key("确定", accent = true, textSize = 20f) { onConfirm() }, weighted(3, gap, left = gap))
+                0 -> ll.addView(key("⌫", 34f) { onBackspace() }, cell(3))
+                1 -> ll.addView(empty(), cell(3))
+                else -> ll.addView(key("确定", 22f, accent = true) { onConfirm() }, cell(3))
             }
+            if (ri > 0) (ll.layoutParams as LinearLayout.LayoutParams).topMargin = gap
             container.addView(ll)
         }
-        // 第 4 行：0 占 3 格 + 空 1 格
+        // 底行：0 占 2 格 + 2 个空
         val ll = LinearLayout(container.context)
         ll.orientation = LinearLayout.HORIZONTAL
-        ll.layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f)
-        ll.addView(key("0", accent = false), weighted(0, gap, span = 2))
-        ll.addView(emptyCell(), weighted(2, gap, left = gap))
-        ll.addView(emptyCell(), weighted(3, gap, left = gap))
-        // 把第 4 行的 margin 也设上
+        ll.layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f).apply { topMargin = gap }
+        ll.addView(key("0", 34f) { onDigit('0') }, cell(0, span = 2))
+        ll.addView(empty(), cell(2))
+        ll.addView(empty(), cell(3))
         container.addView(ll)
-
-        // 给每一行加上 marginTop（除第一行）
-        for (i in 0 until container.childCount) {
-            val v = container.getChildAt(i)
-            val lp = v.layoutParams as LinearLayout.LayoutParams
-            lp.topMargin = if (i == 0) 0 else gap
-            v.layoutParams = lp
-        }
     }
 
-    private fun weighted(col: Int, gap: Int, left: Int = 0, span: Int = 0): LinearLayout.LayoutParams {
-        val lp = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f)
-        lp.leftMargin = max(left, if (col > 0) gap else 0)
+    private fun cell(col: Int, span: Int = 1): LinearLayout.LayoutParams {
+        val lp = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, span.toFloat())
+        lp.leftMargin = if (col > 0) gap else 0
         return lp
     }
 
-    private fun emptyCell(): View {
+    private fun empty(): View {
         val v = View(container.context)
         v.layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f)
         return v
     }
 
-    private fun key(label: String, accent: Boolean, textSize: Float = 30f, onClick: (() -> Unit)? = null): TextView {
+    private fun key(label: String, textSize: Float, accent: Boolean = false, onClick: () -> Unit): TextView {
         val tv = TextView(container.context)
         tv.text = label
         tv.textSize = textSize
@@ -88,14 +75,8 @@ class NumberPad(
         tv.setBackgroundResource(if (accent) R.drawable.bg_box_inverse else R.drawable.bg_box)
         tv.isClickable = true
         tv.isFocusable = true
-        val action = when (label) {
-            "⌫" -> onClick
-            else -> {
-                val digit = label.firstOrNull()
-                if (digit != null && digit.isDigit()) { { onDigit(digit) } } else onClick
-            }
-        }
-        tv.setOnClickListener { action?.invoke() }
+        tv.layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f)
+        tv.setOnClickListener { onClick() }
         return tv
     }
 }

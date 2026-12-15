@@ -75,7 +75,12 @@ class MainActivity : AppCompatActivity() {
 
     private fun gridColumns(): Int {
         val w = resources.configuration.screenWidthDp
-        return if (w >= 600) 4 else 2
+        return when {
+            w >= 840 -> 4
+            w >= 600 -> 3
+            w >= 380 -> 2
+            else -> 2
+        }
     }
 
     private fun roleName(): String = if (settings.role == "parent") "家长" else "学生"
