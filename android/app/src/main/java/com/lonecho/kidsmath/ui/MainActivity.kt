@@ -118,13 +118,14 @@ class MainActivity : AppCompatActivity() {
     private fun chip(text: String, selected: Boolean, onClick: () -> Unit): TextView {
         val tv = TextView(this)
         tv.text = text
-        tv.textSize = 17f
+        tv.textSize = 19f
+        tv.setTypeface(android.graphics.Typeface.DEFAULT_BOLD)
         tv.setTextColor(if (selected) 0xFFFFFFFF.toInt() else 0xFF000000.toInt())
         tv.gravity = Gravity.CENTER
         tv.setBackgroundResource(R.drawable.bg_box)
         tv.isSelected = selected
-        tv.setPadding(dp(18), 0, dp(18), 0)
-        val lp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(46))
+        tv.setPadding(dp(20), 0, dp(20), 0)
+        val lp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(50))
         lp.marginEnd = dp(10)
         tv.layoutParams = lp
         tv.setOnClickListener { onClick() }
@@ -141,8 +142,13 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun bindCount() {
-        findViewById<View>(R.id.m_count_10).isSelected = settings.count == 10
-        findViewById<View>(R.id.m_count_20).isSelected = settings.count == 20
+        for ((id, n) in listOf(R.id.m_count_10 to 10, R.id.m_count_20 to 20)) {
+            val v = findViewById<TextView>(id)
+            val sel = settings.count == n
+            v.isSelected = sel
+            v.setTextColor(if (sel) 0xFFFFFFFF.toInt() else 0xFF000000.toInt())
+            v.setTypeface(android.graphics.Typeface.DEFAULT_BOLD)
+        }
     }
 
     private fun bindSound() {

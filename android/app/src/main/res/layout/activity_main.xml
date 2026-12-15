@@ -27,7 +27,7 @@
                 android:layout_height="wrap_content"
                 android:text="学习一下"
                 android:textColor="@color/ink"
-                android:textSize="24sp"
+                android:textSize="28sp"
                 android:textStyle="bold" />
 
             <TextView
@@ -37,13 +37,13 @@
                 android:layout_marginTop="2dp"
                 android:text="二年级 · 累计练习 0 次"
                 android:textColor="@color/ink_soft"
-                android:textSize="13sp" />
+                android:textSize="15sp" />
         </LinearLayout>
 
         <TextView
             android:id="@+id/m_role"
             android:layout_width="wrap_content"
-            android:layout_height="40dp"
+            android:layout_height="46dp"
             android:layout_marginEnd="4dp"
             android:background="@drawable/bg_box"
             android:gravity="center"
@@ -51,7 +51,7 @@
             android:paddingEnd="10dp"
             android:text="学生"
             android:textColor="@color/ink"
-            android:textSize="14sp" />
+            android:textSize="15sp" />
 
         <TextView
             android:id="@+id/m_sound"
@@ -71,7 +71,7 @@
             android:gravity="center"
             android:text="记录"
             android:textColor="@color/ink"
-            android:textSize="15sp" />
+            android:textSize="17sp" />
     </LinearLayout>
 
     <!-- 学科一排（v1 只有数学；以后语文等出现在这里） -->
@@ -111,12 +111,12 @@
             android:layout_height="wrap_content"
             android:text="这一组做："
             android:textColor="@color/ink_soft"
-            android:textSize="14sp" />
+            android:textSize="15sp" />
 
         <TextView
             android:id="@+id/m_count_10"
             android:layout_width="wrap_content"
-            android:layout_height="40dp"
+            android:layout_height="46dp"
             android:layout_marginStart="8dp"
             android:background="@drawable/bg_box"
             android:gravity="center"
@@ -124,12 +124,12 @@
             android:paddingEnd="16dp"
             android:text="10 题"
             android:textColor="@color/ink"
-            android:textSize="15sp" />
+            android:textSize="17sp" />
 
         <TextView
             android:id="@+id/m_count_20"
             android:layout_width="wrap_content"
-            android:layout_height="40dp"
+            android:layout_height="46dp"
             android:layout_marginStart="8dp"
             android:background="@drawable/bg_box"
             android:gravity="center"
@@ -137,7 +137,7 @@
             android:paddingEnd="16dp"
             android:text="20 题"
             android:textColor="@color/ink"
-            android:textSize="15sp" />
+            android:textSize="17sp" />
     </LinearLayout>
 
     <!-- 题型网格 -->

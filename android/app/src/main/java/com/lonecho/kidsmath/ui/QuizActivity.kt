@@ -168,7 +168,7 @@ class QuizActivity : AppCompatActivity() {
             tvPrompt = findViewById(R.id.q_prompt)
             tableBox = findViewById(R.id.q_table)
             visualBox = findViewById(R.id.q_visual)
-            etInput = findViewById(R.id.q_input)
+            etInput = findViewById<EditText>(R.id.q_input)
             feedback = findViewById(R.id.q_feedback)
             fbTitle = findViewById(R.id.q_feedback_title)
             fbHint = findViewById(R.id.q_feedback_hint)
@@ -255,6 +255,7 @@ class QuizActivity : AppCompatActivity() {
             text = q.prompt
             textSize = if (isWordLike(q)) 26f else 34f
             setTextColor(Color.BLACK)
+            setTypeface(android.graphics.Typeface.DEFAULT_BOLD)
             setPadding(0, dp(6), 0, 0)
             setLineSpacing(dp(4).toFloat(), 1f)
         }
@@ -334,7 +335,7 @@ class QuizActivity : AppCompatActivity() {
     // ===================== 平板：整张卷子 =====================
 
     private fun renderSheet() {
-        val list = findViewById<LinearLayout>(R.id.q_list)
+        val list = findViewById<LinearLayout>(R.id.q_list)  // 平板卷子列表
         list.removeAllViews()
         // 卷子标题行
         list.addView(TextView(this).apply {
@@ -751,7 +752,7 @@ class QuizActivity : AppCompatActivity() {
     }
 
     private fun showSheetResult(correct: Int, total: Int, durSec: Int, stars: Int) {
-        val list = findViewById<LinearLayout>(R.id.q_list)
+        val list = findViewById<LinearLayout>(R.id.q_list)  // 平板卷子列表
         list.removeAllViews()
         val starStr = "★".repeat(stars) + "☆".repeat(3 - stars)
         val pct = if (total == 0) 0 else correct * 100 / total

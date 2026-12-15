@@ -47,7 +47,7 @@
                 android:layout_marginTop="2dp"
                 android:text="第 1 / 10 题"
                 android:textColor="@color/ink"
-                android:textSize="16sp" />
+                android:textSize="17sp" />
         </LinearLayout>
 
         <TextView
@@ -57,7 +57,7 @@
             android:layout_marginEnd="10dp"
             android:text=""
             android:textColor="@color/ink_soft"
-            android:textSize="16sp" />
+            android:textSize="17sp" />
 
         <TextView
             android:id="@+id/q_share"
@@ -69,7 +69,7 @@
             android:paddingEnd="16dp"
             android:text="发送给家长"
             android:textColor="@color/ink"
-            android:textSize="16sp" />
+            android:textSize="17sp" />
     </LinearLayout>
 
     <!-- 进度点 -->
@@ -144,7 +144,7 @@
                     android:paddingEnd="14dp"
                     android:text="清空草稿"
                     android:textColor="@color/ink"
-                    android:textSize="16sp" />
+                    android:textSize="17sp" />
             </LinearLayout>
 
             <com.lonecho.kidsmath.ui.ScratchView
