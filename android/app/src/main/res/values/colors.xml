@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 纯黑白（墨水屏） -->
+    <color name="ic_launcher_background">#000000</color>
+
+    <color name="bg">#FFFFFF</color>
+    <color name="surface">#FFFFFF</color>
+    <color name="ink">#000000</color>
+    <color name="ink_soft">#444444</color>
+    <color name="line">#000000</color>
+    <color name="line_soft">#BBBBBB</color>
+    <color name="primary">#000000</color>
+    <color name="on_primary">#FFFFFF</color>
+</resources>
