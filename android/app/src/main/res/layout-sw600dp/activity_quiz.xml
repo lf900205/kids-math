@@ -7,13 +7,11 @@
 数字键盘是浮层，盖在试卷下方，不挤占卷子的位置。
 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/bg"
     android:orientation="vertical"
-    android:fitsSystemWindows="true"
-    tools:layoutDirection="vertical">
+    android:fitsSystemWindows="true">
 
     <!-- 顶部栏 -->
     <LinearLayout

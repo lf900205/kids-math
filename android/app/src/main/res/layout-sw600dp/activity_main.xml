@@ -1,12 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- 平板横屏（10.3 寸墨水屏）：左侧导航（学科/板块/题量/统计），右侧题型网格 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/bg"
-    android:orientation="horizontal"
-    tools:layoutDirection="horizontal">
+    android:orientation="horizontal">
 
     <LinearLayout
         android:layout_width="300dp"

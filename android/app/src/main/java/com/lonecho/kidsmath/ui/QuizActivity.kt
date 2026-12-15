@@ -118,13 +118,25 @@ class QuizActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        try {
+            setup()
+        } catch (e: Throwable) {
+            android.util.Log.e("KidsMath", "QuizActivity setup failed", e)
+            Toast.makeText(this, "打开答题页失败：${e.javaClass.simpleName} ${e.message}", Toast.LENGTH_LONG).show()
+            finish()
+        }
+    }
+
+    private fun setup() {
         setContentView(R.layout.activity_quiz)
         Sound.init(this)
         settings = Settings(this)
         history = History(this)
 
-        isTablet = resources.configuration.smallestScreenWidthDp >= 600
-        singleMode = !isTablet || findViewById<View?>(R.id.q_list) == null
+        // 平板（宽 ≥ 600dp 且布局里有卷子列表 q_list）→ 卷子模式；否则手机单题模式
+        val list = findViewById<LinearLayout?>(R.id.q_list)
+        isTablet = resources.configuration.smallestScreenWidthDp >= 600 && list != null
+        singleMode = !isTablet
 
         subjectId = intent.getStringExtra(EXTRA_SUBJECT) ?: Subjects.MATH
         sectionId = intent.getStringExtra(EXTRA_SECTION) ?: Subjects.SEC_QUICK
@@ -134,60 +146,55 @@ class QuizActivity : AppCompatActivity() {
             ?: Subjects.topicByKey(topicKey)
             ?: Topic(topicKey, subjectId, sectionId, topicKey, "", "")
 
+        // 所有布局共有的视图
         tvTitle = findViewById(R.id.q_title)
         tvProgress = findViewById(R.id.q_progress)
         tvStreak = findViewById(R.id.q_streak)
         dots = findViewById(R.id.q_dots)
-        tvPrompt = findViewById(R.id.q_prompt)
-        tableBox = findViewById(R.id.q_table)
-        visualBox = findViewById(R.id.q_visual)
-        etInput = findViewById(R.id.q_input)
-        feedback = findViewById(R.id.q_feedback)
-        fbTitle = findViewById(R.id.q_feedback_title)
-        fbHint = findViewById(R.id.q_feedback_hint)
-        btnNext = findViewById(R.id.q_next)
-        helpBox = findViewById(R.id.q_help)
-        helpText = findViewById(R.id.q_help_text)
         keypadBox = findViewById(R.id.q_keypad)
-        contentBox = findViewById(R.id.q_content)
-        scratchView = findViewById(R.id.q_scratch_view)
-        scratchPanel = findViewById(R.id.q_scratch_panel)
 
         tvTitle.text = topic.title
         tvTitle.setOnClickListener { showRestartDialog() }
         findViewById<View>(R.id.q_share).setOnClickListener { shareScreen() }
+        if (!singleMode) {
+            // 平板才有草稿本
+            scratchView = findViewById(R.id.q_scratch_view)
+            scratchPanel = findViewById(R.id.q_scratch_panel)
+            scratchView.clear()
+        }
 
-        // 输入框：只能点、不弹系统键盘；点它 → 弹 App 自己的数字键盘
-        etInput.isFocusable = true
-        etInput.isCursorVisible = false
-        // 借用系统键盘显示逻辑但隐藏系统键盘：用 inputType=null 不让它弹出
-        etInput.inputType = InputType.TYPE_NULL
-        etInput.setOnClickListener { openPad(activeIndex) }
-
-        btnNext.setOnClickListener { onNextButton() }
-        helpBox.findViewById<View>(R.id.q_help_close).setOnClickListener { helpBox.visibility = View.GONE }
+        if (singleMode) {
+            // 手机单题布局的视图
+            tvPrompt = findViewById(R.id.q_prompt)
+            tableBox = findViewById(R.id.q_table)
+            visualBox = findViewById(R.id.q_visual)
+            etInput = findViewById(R.id.q_input)
+            feedback = findViewById(R.id.q_feedback)
+            fbTitle = findViewById(R.id.q_feedback_title)
+            fbHint = findViewById(R.id.q_feedback_hint)
+            btnNext = findViewById(R.id.q_next)
+            helpBox = findViewById(R.id.q_help)
+            helpText = findViewById(R.id.q_help_text)
+            contentBox = findViewById(R.id.q_content)
+            etInput.isCursorVisible = false
+            etInput.inputType = InputType.TYPE_NULL
+            etInput.setOnClickListener { openPad(activeIndex) }
+            btnNext.setOnClickListener { onNextButton() }
+            helpBox.findViewById<View>(R.id.q_help_close).setOnClickListener { helpBox.visibility = View.GONE }
+            // 手机：底部键盘一直显示
+            keypadBox.visibility = View.VISIBLE
+        } else {
+            // 平板卷子布局：没有 q_prompt/q_input 等单题视图，只有卷子列表 + 草稿本 + 底部按钮
+            keypadBox.visibility = View.GONE
+        }
 
         setupTabletControls()
         setupKeypad()
 
-        // 卷子列表（平板）
-        val listBox = findViewById<LinearLayout?>(R.id.q_list)
-        if (listBox != null) {
-            // 平板：隐藏单题区（q_content 里的 prompt/table/visual/input/feedback/help 都在 ScrollView 里）
-        }
-        // 不管平板还是手机：构造题目数据；平板渲染整张卷子，手机渲染单题
         prepareQuestions()
         if (!singleMode) renderSheet() else showSingleQuestion()
         updateHeader()
         bindDots()
-
-        if (savedInstanceState != null) {
-            val savedInputs = savedInstanceState.getStringArrayList("inputs")
-            if (savedInputs != null) {
-                for (i in 0 until minOf(savedInputs.size, rows.size)) rows[i].answer.setText(savedInputs[i])
-            }
-            activeIndex = savedInstanceState.getInt("active", 0)
-        }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -216,10 +223,7 @@ class QuizActivity : AppCompatActivity() {
         }
         questions = fresh
         val n = questions.size
-        @Suppress("UNCHECKED_CAST")
-        val st = IntArray(n)
-        // state is val; hold separately
-        stateHolder = st
+        stateHolder = IntArray(n)
         childAnswers.clear(); repeat(n) { childAnswers.add("") }
         rows.clear()
         for (q in questions) rows.add(createRow(q))
@@ -345,15 +349,6 @@ class QuizActivity : AppCompatActivity() {
             r.answer.isClickable = true
             list.addView(row)
         }
-        // 题目在卷子里 → 隐藏单题区的 prompt/input/feedback/help/table/visual（避免重复显示）
-        tvPrompt.visibility = View.GONE
-        tableBox.visibility = View.GONE
-        visualBox.visibility = View.GONE
-        etInput.visibility = View.GONE
-        feedback.visibility = View.GONE
-        helpBox.visibility = View.GONE
-        val sp = findViewById<View?>(R.id.q_scroll)
-        // 卷子 ScrollView 是 q_list 的父；单题内容也在同一个 ScrollView 里 —— 这里把单题内容包（tvPrompt 等）隐藏即可
     }
 
     private fun updateRowState(i: Int) {
@@ -527,12 +522,13 @@ class QuizActivity : AppCompatActivity() {
         // 高亮当前题：把它的边框加粗（用 bg_answer_box 包一层不太好做；用 selected 也行）
         r.card.isSelected = true
         for (i in rows.indices) if (i != index) rows[i].card.isSelected = false
-        r.answer.requestFocus()
         tvProgress.text = "第 ${index + 1} / ${questions.size} 题"
-        // 把当前题滚动到可见
-        val list = findViewById<ScrollView>(R.id.q_scroll)
-        list.post { list.smoothScrollTo(0, r.card.top - dp(8)) }
-        // 若这道题有实物图/表格/提示，显示在题目卡片内（没有额外区）
+        // 把当前题滚动到可见（不崩：滚动失败不影响答题）
+        try {
+            val list = findViewById<ScrollView>(R.id.q_scroll)
+            list.post { list.scrollTo(0, (r.card.top - dp(8)).coerceAtLeast(0)) }
+        } catch (_: Exception) {
+        }
     }
 
     private fun currentTarget(): Int = if (singleMode) activeIndex else (padForIndex.takeIf { it >= 0 } ?: activeIndex)
@@ -590,6 +586,14 @@ class QuizActivity : AppCompatActivity() {
     }
 
     private fun submitAnswer(index: Int, typedRaw: String) {
+        try {
+            submitAnswerInner(index, typedRaw)
+        } catch (e: Exception) {
+            Toast.makeText(this, "出错了：${e.message}", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun submitAnswerInner(index: Int, typedRaw: String) {
         if (finished) return
         val typed = typedRaw.trim()
         val q = questions[index]
@@ -688,8 +692,10 @@ class QuizActivity : AppCompatActivity() {
 
     private fun hideSystemKeyboard() {
         try {
-            val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
-            imm.hideSoftInputFromWindow(etInput.windowToken, 0)
+            if (singleMode) {
+                val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
+                imm.hideSoftInputFromWindow(etInput.windowToken, 0)
+            }
         } catch (_: Exception) {}
     }
 
@@ -766,10 +772,7 @@ class QuizActivity : AppCompatActivity() {
         list.addView(resultButton("再来一组（同题型新题）", true) { restartSameTopic() })
         list.addView(resultButton("换一套题目（自动生成新的）", false) { restartWithNewSet() })
         list.addView(resultButton("回首页", false) { finish() })
-        // 隐藏单题区残留
-        tvPrompt.visibility = View.GONE; etcHide()
     }
-    private fun etcHide() { tableBox.visibility = View.GONE; visualBox.visibility = View.GONE; etInput.visibility = View.GONE; feedback.visibility = View.GONE; helpBox.visibility = View.GONE }
 
     private fun resultButton(text: String, accent: Boolean, onClick: () -> Unit): TextView {
         return TextView(this).apply {
@@ -819,13 +822,13 @@ class QuizActivity : AppCompatActivity() {
 
     private fun cleanResultUI() {
         findViewById<View?>(R.id.q_result_buttons)?.let { (it.parent as? ViewGroup)?.removeView(it) }
-        feedback.visibility = View.GONE
+        if (singleMode) feedback.visibility = View.GONE
         answeredCorrect = 0; wrongCount = 0; streak = 0
         finished = false
         padForIndex = -1; padVisible = false
         if (singleMode) setKeypadEnabled(true)
         if (!singleMode) { keypadBox.visibility = View.GONE; scratchPanel.visibility = View.GONE; tabScratch?.isSelected = false }
-        etInput.setText("")
+        if (singleMode) etInput.setText("")
     }
 
     private fun showRestartDialog() {
