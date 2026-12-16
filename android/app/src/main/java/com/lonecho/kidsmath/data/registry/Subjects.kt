@@ -22,6 +22,7 @@ object Subjects {
 
     const val SEC_QUICK = "quick"
     const val SEC_WORD = "word"
+    const val SEC_PAPER = "paper"
 
     private val mathQuickTopics = listOf(
         Topic("add100", MATH, SEC_QUICK, "100 以内加法", "35 + 27 = ?", "➕", InputMode.NUMERIC, 3),
@@ -48,6 +49,10 @@ object Subjects {
         Topic("wd_twostep", MATH, SEC_WORD, "加减两步", "飞走又飞回", "🕊️"),
     )
 
+    private val mathPaperTopics = listOf(
+        Topic("paper_final_up", MATH, SEC_PAPER, "期末检测卷（上册）", "北师大版 · 60 分钟 · 100 分", "📄"),
+    )
+
     /** 所有学科（含占位、未启用的）。v1：数学 enabled；语文/英语占位 enabled=false。 */
     val all: List<Subject> = listOf(
         Subject(
@@ -55,6 +60,7 @@ object Subjects {
             sections = listOf(
                 Section(SEC_QUICK, MATH, "口算", "＋"),
                 Section(SEC_WORD, MATH, "应用题", "字"),
+                Section(SEC_PAPER, MATH, "试卷", "卷"),
             ),
         ),
         Subject(id = CHINESE, name = "语文", enabled = false, sections = emptyList()),
@@ -76,6 +82,7 @@ object Subjects {
         return when (sectionId) {
             SEC_QUICK -> mathQuickTopics
             SEC_WORD -> mathWordTopics
+            SEC_PAPER -> mathPaperTopics
             else -> emptyList()
         }
     }

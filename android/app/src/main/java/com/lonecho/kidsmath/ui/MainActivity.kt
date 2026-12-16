@@ -39,17 +39,27 @@ class MainActivity : AppCompatActivity() {
         history = History(this)
 
         adapter = TopicAdapter(emptyList()) { topic ->
-            val i = Intent(this, QuizActivity::class.java)
-            i.putExtra(QuizActivity.EXTRA_SUBJECT, topic.subjectId)
-            i.putExtra(QuizActivity.EXTRA_SECTION, topic.sectionId)
-            i.putExtra(QuizActivity.EXTRA_TOPIC, topic.key)
-            i.putExtra(QuizActivity.EXTRA_COUNT, settings.count)
+            val i = if (topic.sectionId == Subjects.SEC_PAPER) {
+                Intent(this, PaperActivity::class.java).putExtra(PaperActivity.EXTRA_TOPIC, topic.key)
+            } else {
+                Intent(this, QuizActivity::class.java).apply {
+                    putExtra(QuizActivity.EXTRA_SUBJECT, topic.subjectId)
+                    putExtra(QuizActivity.EXTRA_SECTION, topic.sectionId)
+                    putExtra(QuizActivity.EXTRA_TOPIC, topic.key)
+                    putExtra(QuizActivity.EXTRA_COUNT, settings.count)
+                }
+            }
             startActivity(i)
         }
 
         val topicsView = findViewById<RecyclerView>(R.id.m_topics)
         topicsView.layoutManager = GridLayoutManager(this, gridColumns())
         topicsView.adapter = adapter
+        // 按实际可用宽度算列数（平板/手机/横竖屏都合适）
+        topicsView.post {
+            val cols = (topicsView.width / dp(190)).coerceIn(2, 5)
+            (topicsView.layoutManager as? GridLayoutManager)?.spanCount = cols
+        }
 
         findViewById<View>(R.id.m_sound).setOnClickListener { toggleSound() }
         findViewById<View>(R.id.m_history).setOnClickListener {
@@ -116,17 +126,18 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun chip(text: String, selected: Boolean, onClick: () -> Unit): TextView {
+        val tablet = resources.configuration.smallestScreenWidthDp >= 600
         val tv = TextView(this)
         tv.text = text
-        tv.textSize = 19f
+        tv.textSize = if (tablet) 17f else 19f
         tv.setTypeface(android.graphics.Typeface.DEFAULT_BOLD)
         tv.setTextColor(if (selected) 0xFFFFFFFF.toInt() else 0xFF000000.toInt())
         tv.gravity = Gravity.CENTER
         tv.setBackgroundResource(R.drawable.bg_box)
         tv.isSelected = selected
-        tv.setPadding(dp(20), 0, dp(20), 0)
-        val lp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(50))
-        lp.marginEnd = dp(10)
+        tv.setPadding(dp(if (tablet) 12 else 20), 0, dp(if (tablet) 12 else 20), 0)
+        val lp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(if (tablet) 46 else 50))
+        lp.marginEnd = dp(if (tablet) 8 else 10)
         tv.layoutParams = lp
         tv.setOnClickListener { onClick() }
         return tv
