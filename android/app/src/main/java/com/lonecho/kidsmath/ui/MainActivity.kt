@@ -7,20 +7,24 @@ import android.view.Gravity
 import android.view.View
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.lonecho.kidsmath.R
-import com.lonecho.kidsmath.data.model.Section
 import com.lonecho.kidsmath.data.model.Subject
+import com.lonecho.kidsmath.data.model.Topic
 import com.lonecho.kidsmath.data.registry.Subjects
 import com.lonecho.kidsmath.data.store.History
+import com.lonecho.kidsmath.data.store.PackStore
 import com.lonecho.kidsmath.data.store.Settings
 import com.lonecho.kidsmath.data.store.Sound
+import kotlin.concurrent.thread
 
 /**
- * 首页：学科一排 → 板块 Tab → 题量 → 题型网格；顶部 声音 / 记录 / 角色。
- * 不写死任何学科：全部从 [Subjects] 注册表来。
+ * 首页：顶栏 + 学科 + 题量 + 三个入口（口算练习 / 应用题练习 / 试卷）。
+ * 口算、应用题都是「混合卷」（口算混合全部口算题型；应用题混合两步题为主），
+ * 优先用服务器题库包（等更新时下载），没有则本地生成兜底。
  */
 class MainActivity : AppCompatActivity() {
 
@@ -29,7 +33,6 @@ class MainActivity : AppCompatActivity() {
     private lateinit var adapter: TopicAdapter
 
     private var subject: Subject = Subjects.enabled.first()
-    private var section: Section = subject.sections.first()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -65,10 +68,10 @@ class MainActivity : AppCompatActivity() {
         findViewById<View>(R.id.m_count_20).setOnClickListener { setCount(20) }
 
         buildSubjectRow()
-        buildSectionRow()
         bindTopics()
         bindCount()
         bindSound()
+        refreshPacksInBackground()
     }
 
     override fun onResume() {
@@ -78,33 +81,27 @@ class MainActivity : AppCompatActivity() {
         findViewById<TextView>(R.id.m_role).text = roleName()
     }
 
+    /** 后台静默更新服务器题库包（6 小时一次；失败不影响使用，走本地生成兜底）。 */
+    private fun refreshPacksInBackground() {
+        if (!PackStore.shouldRefresh(this)) return
+        thread {
+            val n = PackStore.update(applicationContext)
+            if (n > 0) runOnUiThread {
+                Toast.makeText(this, "题库已更新（$n 套）", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
 
     private fun roleName(): String = if (settings.role == "parent") "家长" else "学生"
 
-    // ---------- 学科一排（从注册表来；v1 只有数学） ----------
+    // ---------- 学科一排（v1 只有数学；以后语文等出现在这里） ----------
     private fun buildSubjectRow() {
         val row = findViewById<LinearLayout>(R.id.m_subjects)
         row.removeAllViews()
         for (s in Subjects.enabled) {
             val tv = chip(s.name, s.id == subject.id) {
                 subject = s
-                section = s.sections.first()
                 buildSubjectRow()
-                buildSectionRow()
-                bindTopics()
-            }
-            row.addView(tv)
-        }
-    }
-
-    // ---------- 板块 Tab ----------
-    private fun buildSectionRow() {
-        val row = findViewById<LinearLayout>(R.id.m_sections)
-        row.removeAllViews()
-        for (sec in subject.sections) {
-            val tv = chip(sec.name, sec.id == section.id) {
-                section = sec
-                buildSectionRow()
                 bindTopics()
             }
             row.addView(tv)
@@ -129,8 +126,15 @@ class MainActivity : AppCompatActivity() {
         return tv
     }
 
+    /** 三个入口：口算练习（混合）/ 应用题练习（混合）/ 试卷（期末检测卷）。 */
+    private fun entries(): List<Topic> = listOf(
+        Topic("quick", Subjects.MATH, Subjects.SEC_QUICK, "口算练习", "混合：加减乘除、填空、混合运算", "➕"),
+        Topic("word", Subjects.MATH, Subjects.SEC_WORD, "应用题练习", "两步题为主：乘加、乘减、比较、除法…", "📖"),
+        Topic("paper", Subjects.MATH, Subjects.SEC_PAPER, "试卷", "二年级上册期末检测卷（60 分钟 · 100 分）", "📄"),
+    )
+
     private fun bindTopics() {
-        adapter.submit(Subjects.topics(subject.id, section.id))
+        adapter.submit(entries())
     }
 
     private fun setCount(n: Int) {

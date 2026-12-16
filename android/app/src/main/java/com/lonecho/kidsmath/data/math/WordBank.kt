@@ -281,4 +281,128 @@ object WordBank {
             }
         }
     }
+
+    // ===================== 混合应用题（两步为主，难度略高；纯文字、不用 emoji） =====================
+
+    private val mixedKeys = listOf(
+        "mulplus", "mulsub", "shop", "addsub2", "read2", "divrem",
+        "cmp2", "twoq", "bus2", "tree2", "table",
+    )
+
+    /** 混合所有应用题（两步为主；部分带 (1)(2) 两小问）。 */
+    fun generateMixed(count: Int, rng: Random = Random.Default): List<Question> {
+        val out = ArrayList<Question>(count)
+        val seen = HashSet<String>()
+        var bag: MutableList<String> = mutableListOf()
+        var guard = 0
+        while (out.size < count && guard < count * 80) {
+            guard++
+            if (bag.isEmpty()) bag = mixedKeys.shuffled(rng).toMutableList()
+            val key = bag.removeAt(0)
+            val q = mixedOne(key, rng)
+            if (seen.add(q.prompt)) out.add(q)
+        }
+        while (out.size < count) out.add(mixedOne(mixedKeys[rng.nextInt(mixedKeys.size)], rng))
+        return out
+    }
+
+    private fun mixedOne(key: String, rng: Random): Question = when (key) {
+        "mulplus" -> {
+            var a: Int; var b: Int; var c: Int
+            do { a = r(rng, 4, 9); b = r(rng, 4, 9); c = r(rng, 5, 16) } while (a * b + c > 100 || a * b < 16)
+            val who = pickName(rng)
+            Question(
+                prompt = "每张桌子坐${cnt(a, "人")}，${cnt(b, "张")}桌子坐满了，又来了${cnt(c, "人")}。一共多少人？",
+                answerText = (a * b + c).toString(),
+                hint = "先算坐满的：$a × $b = ${a * b}，再加上又来的 $c：${a * b} + $c",
+            )
+        }
+        "mulsub" -> {
+            var a: Int; var b: Int
+            do { a = r(rng, 4, 9); b = r(rng, 4, 9) } while (a * b < 20)
+            val total = a * b
+            val c = r(rng, 5, total - 2)
+            Question(
+                prompt = "每排有${a}棵树，${cnt(b, "排")}一共有${total}棵，已经浇了${cnt(c, "棵")}。还有多少棵没浇？",
+                answerText = (total - c).toString(),
+                hint = "先算一共有多少棵：$a × $b = $total，再减去浇过的 $c",
+            )
+        }
+        "shop" -> {
+            val a = r(rng, 3, 7); val b = r(rng, 3, 9)
+            val cost = a * b
+            val pay = cost + r(rng, 2, 25)
+            val who = pickName(rng)
+            Question(
+                prompt = "${who}买了${cnt(a, "支")}铅笔，每支 $b 元，付了 $pay 元。应找回多少元？",
+                answerText = (pay - cost).toString(),
+                hint = "先算花了多少元：$a × $b = $cost，再算找回：$pay − $cost",
+            )
+        }
+        "addsub2" -> {
+            val a = r(rng, 40, 70); val b = r(rng, 10, 25); val c = r(rng, 6, 20)
+            Question(
+                prompt = "书架上有${a}本书，借走${cnt(b, "本")}，又还回来${cnt(c, "本")}。现在书架上有多少本书？",
+                answerText = (a - b + c).toString(),
+                hint = "先算借走后剩 $a − $b = ${a - b}，再加上还回的 $c",
+            )
+        }
+        "read2" -> {
+            var a: Int; var b: Int; var c: Int
+            do { a = r(rng, 70, 98); b = r(rng, 15, 30); c = r(rng, 15, 30) } while (a - b - c < 5)
+            val who = pickName(rng)
+            Question(
+                prompt = "一本故事书有 $a 页，${who}第一天看了${cnt(b, "页")}，第二天看了${cnt(c, "页")}。还剩多少页没看？",
+                answerText = (a - b - c).toString(),
+                hint = "两天一共看了 $b + $c = ${b + c} 页，再用总页数减：$a − ${b + c}",
+            )
+        }
+        "divrem" -> {
+            val k = r(rng, 4, 9); val per = r(rng, 3, 9); val rem = r(rng, 1, k)
+            val total = k * per + rem
+            Question(
+                prompt = "有 ${total} 个苹果，平均分给 $k 个小朋友。(1) 每个小朋友分几个？(2) 还剩几个？",
+                answerText = "$per；$rem",
+                hint = "用除法：$total ÷ $k = $per …… $rem；(1) $per 个　(2) 剩 $rem 个",
+            )
+        }
+        "cmp2" -> {
+            val a = r(rng, 3, 7); val b = r(rng, 4, 9)
+            val have = a * b
+            val c = r(rng, maxOf(5, have - 18), have - 2)
+            val x = pickName(rng); val y = pickName(rng, x)
+            Question(
+                prompt = "${x}买了${cnt(a, "盒")}铅笔，每盒 $b 支，${y}有 ${c} 支铅笔。${x}比${y}多多少支？",
+                answerText = (have - c).toString(),
+                hint = "先算 ${x} 一共有多少支：$a × $b = $have，再减 $c：$have − $c",
+            )
+        }
+        "twoq" -> {
+            val a = r(rng, 28, 50); val b = r(rng, 10, a - 6)
+            val x = pickName(rng); val y = pickName(rng, x)
+            Question(
+                prompt = "${x}有 ${a} 本书，${y}有 ${b} 本书。(1) ${x}比${y}多多少本？(2) 两人一共有多少本？",
+                answerText = "${a - b}；${a + b}",
+                hint = "(1) $a − $b = ${a - b}　(2) $a + $b = ${a + b}",
+            )
+        }
+        "bus2" -> {
+            val a = r(rng, 30, 60); val b = r(rng, 8, 22); val c = r(rng, 5, 18)
+            Question(
+                prompt = "公交车上有${cnt(a, "人")}，到站下去${cnt(b, "人")}，又上来${cnt(c, "人")}。现在车上有多少人？",
+                answerText = (a - b + c).toString(),
+                hint = "先算下去后还剩 $a − $b = ${a - b}，再加上来的 $c",
+            )
+        }
+        "tree2" -> {
+            val a = r(rng, 4, 9); val b = r(rng, 4, 9); val c = r(rng, 6, 25)
+            Question(
+                prompt = "每排种${a}棵树，种了${cnt(b, "排")}，还有${cnt(c, "棵")}树没种。一共要种多少棵树？",
+                answerText = (a * b + c).toString(),
+                hint = "先算已经种了 $a × $b = ${a * b} 棵，再加上没种的 $c",
+            )
+        }
+        "table" -> table(rng)
+        else -> mulPlus(rng)
+    }
 }

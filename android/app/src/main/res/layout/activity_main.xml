@@ -88,16 +88,6 @@
         android:paddingTop="2dp"
         android:paddingEnd="16dp" />
 
-    <!-- 板块 -->
-    <LinearLayout
-        android:id="@+id/m_sections"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:paddingStart="16dp"
-        android:paddingTop="2dp"
-        android:paddingEnd="16dp" />
-
     <!-- 题量 -->
     <LinearLayout
         android:layout_width="match_parent"

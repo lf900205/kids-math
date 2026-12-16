@@ -53,21 +53,6 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
-            android:text="板块"
-            android:textColor="@color/ink_soft"
-            android:textSize="12sp" />
-
-        <LinearLayout
-            android:id="@+id/m_sections"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:orientation="horizontal" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
             android:text="这一组做："
             android:textColor="@color/ink_soft"
             android:textSize="12sp" />

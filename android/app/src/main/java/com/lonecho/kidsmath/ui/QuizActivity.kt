@@ -18,13 +18,17 @@ import com.lonecho.kidsmath.R
 import com.lonecho.kidsmath.data.model.Question
 import com.lonecho.kidsmath.data.model.Topic
 import com.lonecho.kidsmath.data.model.Visual
+import com.lonecho.kidsmath.data.math.QuickGenerator
+import com.lonecho.kidsmath.data.math.WordBank
 import com.lonecho.kidsmath.data.registry.Subjects
 import com.lonecho.kidsmath.data.store.Attempt
 import com.lonecho.kidsmath.data.store.History
+import com.lonecho.kidsmath.data.store.PackStore
 import com.lonecho.kidsmath.data.store.Settings
 import com.lonecho.kidsmath.data.store.Sound
 import java.io.File
 import java.io.FileOutputStream
+import kotlin.random.Random
 
 /**
  * 答题页（手机 / 平板同一份）—— **试卷式竖排、上下滑动，只留空白，不识别、不判题**：
@@ -92,9 +96,10 @@ class QuizActivity : AppCompatActivity() {
         sectionId = intent.getStringExtra(EXTRA_SECTION) ?: Subjects.SEC_QUICK
         val topicKey = intent.getStringExtra(EXTRA_TOPIC) ?: "add100"
         count = intent.getIntExtra(EXTRA_COUNT, 10).coerceIn(1, 50)
+        val defaultTitle = if (sectionId == Subjects.SEC_WORD) "应用题练习" else "口算练习"
         topic = Subjects.topic(subjectId, sectionId, topicKey)
             ?: Subjects.topicByKey(topicKey)
-            ?: Topic(topicKey, subjectId, sectionId, topicKey, "", "")
+            ?: Topic(topicKey, subjectId, sectionId, defaultTitle, "", "")
 
         tvTitle = findViewById(R.id.q_title)
         tvProgress = findViewById(R.id.q_progress)
@@ -134,8 +139,25 @@ class QuizActivity : AppCompatActivity() {
 
     // ===================== 出题 + 画卷子 =====================
 
+    /** 出题：优先用服务器下发的题库包；没有（没网/没更新）就用本地混合生成器兜底。 */
+    private fun buildQuestionSet(): List<Question> {
+        val packs = PackStore.packs(this, sectionId)
+        if (packs.isNotEmpty()) {
+            val last = PackStore.lastPackId(this, sectionId)
+            val cand = packs.filter { it.id != last }.ifEmpty { packs }
+            val p = cand[Random.nextInt(cand.size)]
+            PackStore.setLastPackId(this, sectionId, p.id)
+            if (p.questions.isNotEmpty()) return p.questions
+        }
+        val n = if (sectionId == Subjects.SEC_WORD) (if (count >= 20) 8 else 6) else count
+        return when (sectionId) {
+            Subjects.SEC_WORD -> WordBank.generateMixed(n)
+            else -> QuickGenerator.generateMixed(n)
+        }
+    }
+
     private fun startNewSet() {
-        val fresh = Subjects.generator.generate(topic, count)
+        val fresh = buildQuestionSet()
         if (fresh.isEmpty()) {
             Toast.makeText(this, "这个题型暂时没有题目", Toast.LENGTH_LONG).show()
             finish()
@@ -215,7 +237,6 @@ class QuizActivity : AppCompatActivity() {
                     setBackgroundResource(R.drawable.bg_box); setPadding(dp(10), dp(5), dp(10), dp(5))
                 }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(4) })
             }
-            q.visual?.let { v -> col.addView(buildVisualRow(v)) }
 
             // 手写答题区：手机（手指）/ 平板（笔）都能直接在框里写
             val blank = ScratchView(this).apply {
@@ -317,7 +338,7 @@ class QuizActivity : AppCompatActivity() {
     }
 
     private fun isWordLike(q: Question): Boolean =
-        q.visual != null || q.table != null || topic.sectionId == Subjects.SEC_WORD
+        q.table != null || topic.sectionId == Subjects.SEC_WORD
 
     private fun buildVisualRow(v: Visual): View {
         val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL; setPadding(0, dp(4), 0, dp(4)) }

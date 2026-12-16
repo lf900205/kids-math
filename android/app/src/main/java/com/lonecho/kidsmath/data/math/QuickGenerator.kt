@@ -24,6 +24,28 @@ object QuickGenerator {
         return out
     }
 
+    private val mixedKeys = listOf(
+        "add100", "sub100", "addsub100", "fill100", "add3", "sub3",
+        "mul", "div", "muldiv", "fillmul",
+    )
+
+    /** 混合所有口算题型（一套卷子里各类随机混合、同类不连出）。 */
+    fun generateMixed(count: Int, rng: Random = Random.Default): List<Question> {
+        val out = ArrayList<Question>(count)
+        val seen = HashSet<String>()
+        var bag: MutableList<String> = mutableListOf()
+        var guard = 0
+        while (out.size < count && guard < count * 60) {
+            guard++
+            if (bag.isEmpty()) bag = mixedKeys.shuffled(rng).toMutableList()
+            val key = bag.removeAt(0)
+            val q = make(key, rng)
+            if (seen.add(q.prompt)) out.add(q)
+        }
+        while (out.size < count) out.add(make(mixedKeys[rng.nextInt(mixedKeys.size)], rng))
+        return out
+    }
+
     private fun make(key: String, rng: Random): Question = when (key) {
         "add100" -> add100(rng)
         "sub100" -> sub100(rng)
@@ -70,19 +92,19 @@ object QuickGenerator {
     private fun fill100(rng: Random): Question = when (r(rng, 0, 4)) {
         0 -> {
             val x = r(rng, 10, 60); val ans = r(rng, 5, 100 - x)
-            q("$x + (  ) = ${x + ans}", ans)
+            q("${x} + (  ) = ${x + ans}", ans)
         }
         1 -> {
             val ans = r(rng, 5, 60); val y = r(rng, 5, 100 - ans)
-            q("(  ) + $y = ${ans + y}", ans)
+            q("(  ) + ${y} = ${ans + y}", ans)
         }
         2 -> {
             val a = r(rng, 20, 100); val ans = r(rng, 4, a); val y = a - ans
-            q("$a − (  ) = $y", ans)
+            q("$a − (  ) = ${y}", ans)
         }
         else -> {
             val y = r(rng, 5, 40); val ans = r(rng, 10, 100 - y)
-            q("(  ) − $y = ${ans - y}", ans)
+            q("(  ) − ${y} = ${ans - y}", ans)
         }
     }
 

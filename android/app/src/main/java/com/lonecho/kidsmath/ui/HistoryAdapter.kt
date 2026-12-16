@@ -19,10 +19,11 @@ class HistoryAdapter(private val items: List<Attempt>) : RecyclerView.Adapter<Hi
     override fun onBindViewHolder(holder: VH, position: Int) {
         val a = items[position]
         val topic = Subjects.topicByKey(a.topicKey)
+        val title = topic?.title ?: Subjects.section(a.subjectId, a.sectionId)?.name ?: a.topicKey
         val stars = "★".repeat(a.stars) + "☆".repeat((3 - a.stars).coerceAtLeast(0))
         val m = a.durationSec / 60
         val s = a.durationSec % 60
-        holder.line1.text = "${topic?.title ?: a.topicKey}  ${a.correct}/${a.total}  $stars  %02d:%02d".format(m, s)
+        holder.line1.text = "$title  ${a.correct}/${a.total}  $stars  %02d:%02d".format(m, s)
         val sec = Subjects.section(a.subjectId, a.sectionId)?.name ?: ""
         val sub = Subjects.subject(a.subjectId)?.name ?: a.subjectId
         holder.line2.text = "${a.timeText} · $sub · $sec"
