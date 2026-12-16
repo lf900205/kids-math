@@ -126,6 +126,8 @@ class QuizActivity : AppCompatActivity() {
         // 底部主按钮：看答案（展开/收起）
         btnSubmit.text = "看答案"
         btnSubmit.setOnClickListener { toggleAnswers() }
+        // 换一套：立即重新生成一套新题
+        findViewById<View>(R.id.q_new).setOnClickListener { startNewSet() }
 
         startNewSet()
     }

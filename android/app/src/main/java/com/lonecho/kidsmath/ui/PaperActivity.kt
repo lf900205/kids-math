@@ -88,6 +88,7 @@ class PaperActivity : AppCompatActivity() {
             }
             btnAnswer.text = "看答案"
             btnAnswer.setOnClickListener { toggleAnswers() }
+            findViewById<View>(R.id.p_new).setOnClickListener { generateNew() }
 
             generateNew()
         } catch (e: Throwable) {
