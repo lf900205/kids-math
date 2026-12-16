@@ -313,10 +313,15 @@ class PaperActivity : AppCompatActivity() {
             tabWrite.setBackgroundResource(R.drawable.bg_box)
             tabKey.setBackgroundResource(R.drawable.bg_box)
         }
-        var keyboardMode = false
-        tabWrite.setOnClickListener { keyboardMode = false; selectMode(false) }
-        tabKey.setOnClickListener { keyboardMode = true; selectMode(true) }
-        selectMode(false)
+        val prefs = getSharedPreferences("kids_math_settings", MODE_PRIVATE)
+        var keyboardMode = prefs.getString("blank_input_mode", "write") == "keypad"
+        tabWrite.setOnClickListener {
+            keyboardMode = false; prefs.edit().putString("blank_input_mode", "write").apply(); selectMode(false)
+        }
+        tabKey.setOnClickListener {
+            keyboardMode = true; prefs.edit().putString("blank_input_mode", "keypad").apply(); selectMode(true)
+        }
+        selectMode(keyboardMode)
 
         // 底部：取消 / 确定
         val btnRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(10), 0, 0) }

@@ -38,7 +38,7 @@ class InlineBlanksView @JvmOverloads constructor(
     private fun dp(v: Int) = v * density
 
     private val textPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-        textSize = dp(15.5f)
+        textSize = dp(14.5f)
         color = Color.parseColor("#1F2328")
     }
     private val boxPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -51,7 +51,7 @@ class InlineBlanksView @JvmOverloads constructor(
         color = Color.parseColor("#F2F6FF")
     }
     private val answerPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-        textSize = dp(15.5f)
+        textSize = dp(14.5f)
         color = Color.parseColor("#1F2328")
         isFakeBoldText = true
     }
@@ -82,8 +82,7 @@ class InlineBlanksView @JvmOverloads constructor(
     private inner class BlankSpan(val index: Int, val widthPx: Int) : ReplacementSpan() {
         override fun getSize(paint: Paint, text: CharSequence?, start: Int, end: Int, fm: Paint.FontMetricsInt?): Int = widthPx
         override fun draw(canvas: Canvas, text: CharSequence?, start: Int, end: Int, x: Float, top: Int, y: Int, bottom: Int, paint: Paint) {
-            val r = RectF(x + dp(2), top + dp(2), x + widthPx - dp(2), bottom - dp(2))
-            if (r.height() < dp(30)) r.bottom = r.top + dp(30)
+            val r = RectF(x + dp(1), top + dp(2), x + widthPx - dp(1), bottom - dp(2))
             if (index in boxes.indices) boxes[index] = RectF(r)
             canvas.drawRoundRect(r, dp(6), dp(6), fillPaint)
             canvas.drawRoundRect(r, dp(6), dp(6), boxPaint)
@@ -136,7 +135,7 @@ class InlineBlanksView @JvmOverloads constructor(
         spans.clear()
         val sb = SpannableStringBuilder()
         val parts = template.split("（##）")
-        val widthPx = dp(84).toInt()
+        val widthPx = dp(60).toInt()
         var idx = 0
         for (i in parts.indices) {
             sb.append(parts[i])
@@ -186,7 +185,7 @@ class InlineBlanksView @JvmOverloads constructor(
         layout = StaticLayout.Builder.obtain(sp, 0, sp.length, textPaint, max(1, widthPx))
             .setAlignment(Layout.Alignment.ALIGN_NORMAL)
             .setIncludePad(false)
-            .setLineSpacing(dp(22), 1f)
+            .setLineSpacing(dp(14), 1f)
             .build()
     }
 

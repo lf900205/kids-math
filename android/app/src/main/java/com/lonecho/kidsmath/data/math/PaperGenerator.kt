@@ -65,7 +65,7 @@ object PaperGenerator {
             return "（##）× $b < $lim" to ((lim - 1) / b).toString()
         }
         val x = one(); val y = one(); val z = one()
-        val tpl = "括号里最大能填几？\n${x.first}　　${y.first}　　${z.first}"
+        val tpl = "括号里最大能填几？\n${x.first}\n${y.first}\n${z.first}"
         return PaperItem(tpl, listOf(x.second, y.second, z.second))
     }
 
@@ -87,7 +87,7 @@ object PaperGenerator {
         val cm2 = 100 - cm1
         val a = r(rng, 10, 40)
         return PaperItem(
-            "$meters 米 =（##）厘米　　$cm1 厘米 + $cm2 厘米 =（##）厘米　　$cm1 厘米 + $a 厘米 =（##）厘米",
+            "$meters 米 =（##）厘米\n$cm1 厘米 + $cm2 厘米 =（##）厘米\n$cm1 厘米 + $a 厘米 =（##）厘米",
             listOf((meters * 100).toString(), "100", (cm1 + a).toString()),
         )
     }
@@ -122,7 +122,7 @@ object PaperGenerator {
         addCmp("1米", "99厘米")
         addCmp("60厘米", "6米")
         addCmp("80厘米+20厘米", "1米")
-        val tpl = "在○里填上“>”“<”或“=”。\n" + items.chunked(4).joinToString("\n") { it.joinToString("　　") { x -> x.first } }
+        val tpl = "在○里填上“>”“<”或“=”。\n" + items.chunked(2).joinToString("\n") { chunk -> chunk.joinToString("　　") { x -> x.first } }
         return PaperItem(tpl, items.map { it.second })
     }
 
@@ -192,7 +192,7 @@ object PaperGenerator {
         parts.add("$f6×（##）=${f5 * f6}"); ans.add(f5.toString())
         val d2 = r(rng, 3, 10); val q2 = r(rng, 3, 10)
         parts.add("${d2 * q2}÷${d2} =（##）"); ans.add(q2.toString())
-        return PaperItem("在括号里填上合适的数。\n" + parts.chunked(3).joinToString("\n") { it.joinToString("　　") }, ans)
+        return PaperItem("在括号里填上合适的数。\n" + parts.chunked(2).joinToString("\n") { it.joinToString("　　") }, ans)
     }
 
     /** 因数与积 */
