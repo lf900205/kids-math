@@ -114,11 +114,11 @@
                 android:paddingBottom="24dp" />
         </ScrollView>
 
-        <!-- 手写板抽屉（点答案括号时滑出；点「确定」收起） -->
+        <!-- 草稿本抽屉（底部按钮「草稿本」开关） -->
         <LinearLayout
             android:id="@+id/q_scratch_panel"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
+            android:layout_height="320dp"
             android:layout_gravity="bottom"
             android:background="@color/bg"
             android:orientation="vertical"
@@ -135,7 +135,7 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="手写答案"
+                    android:text="草稿本（写竖式 / 打草稿）"
                     android:textColor="@color/ink"
                     android:textSize="20sp"
                     android:textStyle="bold" />
@@ -154,11 +154,12 @@
                     android:textStyle="bold" />
             </LinearLayout>
 
-            <com.lonecho.kidsmath.ui.ScratchView
+            <View
                 android:id="@+id/q_scratch_view"
                 android:layout_width="match_parent"
-                android:layout_height="240dp"
+                android:layout_height="0dp"
                 android:layout_marginTop="8dp"
+                android:layout_weight="1"
                 android:background="@drawable/bg_answer_box" />
         </LinearLayout>
     </FrameLayout>
