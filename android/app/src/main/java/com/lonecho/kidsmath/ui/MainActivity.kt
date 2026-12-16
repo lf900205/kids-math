@@ -116,7 +116,7 @@ class MainActivity : AppCompatActivity() {
         val row = findViewById<LinearLayout>(R.id.m_sections)
         row.removeAllViews()
         for (sec in subject.sections) {
-            val tv = chip("${sec.icon} ${sec.name}", sec.id == section.id) {
+            val tv = chip(sec.name, sec.id == section.id) {
                 section = sec
                 buildSectionRow()
                 bindTopics()
@@ -129,15 +129,16 @@ class MainActivity : AppCompatActivity() {
         val tablet = resources.configuration.smallestScreenWidthDp >= 600
         val tv = TextView(this)
         tv.text = text
-        tv.textSize = if (tablet) 17f else 19f
+        tv.isSingleLine = true
+        tv.textSize = if (tablet) 16f else 17f
         tv.setTypeface(android.graphics.Typeface.DEFAULT_BOLD)
-        tv.setTextColor(if (selected) 0xFFFFFFFF.toInt() else 0xFF000000.toInt())
+        tv.setTextColor(if (selected) 0xFFFFFFFF.toInt() else 0xFF1F2328.toInt())
         tv.gravity = Gravity.CENTER
         tv.setBackgroundResource(R.drawable.bg_box)
         tv.isSelected = selected
-        tv.setPadding(dp(if (tablet) 12 else 20), 0, dp(if (tablet) 12 else 20), 0)
+        tv.setPadding(dp(if (tablet) 14 else 18), 0, dp(if (tablet) 14 else 18), 0)
         val lp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(if (tablet) 46 else 50))
-        lp.marginEnd = dp(if (tablet) 8 else 10)
+        lp.marginEnd = dp(8)
         tv.layoutParams = lp
         tv.setOnClickListener { onClick() }
         return tv
