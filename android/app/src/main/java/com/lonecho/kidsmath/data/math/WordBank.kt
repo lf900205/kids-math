@@ -88,17 +88,29 @@ object WordBank {
     }
 
     // ---------- 求还剩 ----------
+    private data class Scene(val emoji: String, val name: String, val unit: String, val place: String, val verb: String)
+
+    private val scenes = listOf(
+        Scene("🐦", "小鸟", "只", "树上", "飞走了"),
+        Scene("🐦", "小鸟", "只", "草地上", "飞走了"),
+        Scene("🐟", "小鱼", "条", "河里", "游走了"),
+        Scene("🦋", "蝴蝶", "只", "花园里", "飞走了"),
+        Scene("🍎", "苹果", "个", "盘子里", "吃掉了"),
+        Scene("🍬", "糖果", "颗", "盘子里", "吃掉了"),
+        Scene("🍪", "饼干", "块", "盘子里", "吃掉了"),
+        Scene("✏️", "铅笔", "支", "文具盒里", "用掉了"),
+        Scene("🌸", "花", "朵", "花园里", "摘走了"),
+    )
+
     private fun sub(rng: Random): Question {
-        val item = leaveItems[rng.nextInt(leaveItems.size)]
+        val sc = scenes[rng.nextInt(scenes.size)]
         val a = r(rng, 18, 60)
         val b = r(rng, 4, minOf(a - 1, 27) + 1)
-        val place = listOf("树上", "河里", "花园里", "草地上")[rng.nextInt(4)]
-        val verb = verbByEmoji[item.emoji] ?: "拿走了"
         return Question(
-            prompt = "${place}有${cnt(a, item.unit)}${item.name}，${verb}${cnt(b, item.unit)}，还剩多少${item.unit}？",
+            prompt = "${sc.place}有${cnt(a, sc.unit)}${sc.name}，${sc.verb}${cnt(b, sc.unit)}，还剩多少${sc.unit}？",
             answerText = (a - b).toString(),
             hint = "从 $a 里去掉 $b，用减法：$a − $b",
-            visual = Visual(item.emoji, "原来 $a ${item.unit}", a.coerceAtMost(10), "−", "${verb} $b ${item.unit}", b.coerceAtMost(10)),
+            visual = Visual(sc.emoji, "原来 $a ${sc.unit}", a.coerceAtMost(10), "−", "${sc.verb} $b ${sc.unit}", b.coerceAtMost(10)),
         )
     }
 
