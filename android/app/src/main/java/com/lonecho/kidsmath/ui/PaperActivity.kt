@@ -18,7 +18,6 @@ import com.lonecho.kidsmath.R
 import com.lonecho.kidsmath.data.math.PaperGenerator
 import com.lonecho.kidsmath.data.model.Paper
 import com.lonecho.kidsmath.data.model.PaperItem
-import com.lonecho.kidsmath.data.model.PaperSection
 import com.lonecho.kidsmath.data.store.History
 import com.lonecho.kidsmath.data.store.Settings
 import java.io.File
@@ -27,8 +26,10 @@ import kotlin.random.Random
 
 /**
  * 试卷页：整张期末检测卷（考卷版式，上下滑动）。
- * - 空白括号留在题干里（孩子用笔写），点底部「看答案」把答案填进括号里对照；
- * - 底部「草稿本」写竖式；「发送给家长」截整张卷子。
+ *
+ * - 每题下面有一个「手写答题框」（ScratchView）：手机用指头、平板用笔，都能直接写；
+ * - 底部「看答案」把正确答案显示出来对照（再点收起），手写内容保留；
+ * - 「草稿本」写竖式；「发送给家长」截整张卷子；点标题换一套。
  */
 class PaperActivity : AppCompatActivity() {
 
@@ -52,6 +53,10 @@ class PaperActivity : AppCompatActivity() {
     private lateinit var btnScratch: TextView
     private lateinit var scratchPanel: View
     private lateinit var scratchView: ScratchView
+
+    /** 每题的文字视图 + 答案提示视图（切换看答案时只改文字，不清手写） */
+    private val itemTextViews = ArrayList<TextView>()
+    private val itemAnswerViews = ArrayList<TextView>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -104,9 +109,10 @@ class PaperActivity : AppCompatActivity() {
         scratchPanel.visibility = View.GONE
         btnScratch.isSelected = false
         scratchView.clear()
+        itemTextViews.clear()
+        itemAnswerViews.clear()
         render()
         scroll.scrollTo(0, 0)
-        // 记录一次
         history.bumpTotalCount()
     }
 
@@ -119,12 +125,32 @@ class PaperActivity : AppCompatActivity() {
         } else {
             tvTime.text = ""
         }
-        render()
+        // 只更新文字，不重建视图（手写内容保留）
+        val p = paper ?: return
+        var k = 0
+        for (sec in p.sections) for (item in sec.items) {
+            val tv = itemTextViews.getOrNull(k)
+            val av = itemAnswerViews.getOrNull(k)
+            if (tv != null) tv.text = itemPrefix(k) + buildItemText(item)
+            if (av != null) {
+                if (showAnswers) {
+                    av.visibility = View.VISIBLE
+                    av.text = answerLine(item)
+                } else {
+                    av.text = ""
+                    av.visibility = View.GONE
+                }
+            }
+            k++
+        }
     }
+
+    private fun itemPrefix(index: Int): String = "${index + 1}. "
 
     private fun render() {
         val p = paper ?: return
         listBox.removeAllViews()
+        var no = 0
         for (sec in p.sections) {
             listBox.addView(TextView(this).apply {
                 text = "${sec.heading}${sec.scoreNote}"
@@ -133,11 +159,41 @@ class PaperActivity : AppCompatActivity() {
                 setTypeface(android.graphics.Typeface.DEFAULT_BOLD)
                 setPadding(0, dp(10), 0, dp(4))
             })
-            for ((idx, item) in sec.items.withIndex()) {
-                renderItem(idx + 1, item)
+            for (item in sec.items) {
+                no++
+                val col = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL
+                    layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(12) }
+                }
+                val tv = TextView(this).apply {
+                    text = "$no. " + buildItemText(item)
+                    textSize = 22f
+                    setTextColor(Color.BLACK)
+                    setLineSpacing(dp(4).toFloat(), 1f)
+                }
+                col.addView(tv)
+                itemTextViews.add(tv)
+
+                // 手写答题框：手机手指 / 平板电磁笔 都能写
+                val box = ScratchView(this).apply {
+                    setBackgroundResource(R.drawable.bg_answer_box)
+                }
+                val boxHeight = if (item.answerBelow) dp(84) else dp(66)
+                col.addView(box, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, boxHeight).apply { topMargin = dp(6) })
+
+                val answerView = TextView(this).apply {
+                    text = ""
+                    textSize = 18f
+                    setTextColor(0xFF1E7B3C.toInt())
+                    setPadding(dp(4), dp(4), 0, 0)
+                    visibility = View.GONE
+                }
+                col.addView(answerView)
+                itemAnswerViews.add(answerView)
+
+                listBox.addView(col)
             }
         }
-        // 卷尾
         listBox.addView(TextView(this).apply {
             text = "—— 试卷结束 ——"
             textSize = 15f; setTextColor(0xFF444444.toInt()); gravity = Gravity.CENTER
@@ -145,61 +201,11 @@ class PaperActivity : AppCompatActivity() {
         })
     }
 
-    private fun renderItem(no: Int, item: PaperItem) {
-        val col = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(0, dp(4), 0, dp(4))
-        }
-        val itemText = buildItemText(item)
-        col.addView(TextView(this).apply {
-            text = "$no. $itemText"
-            textSize = 22f
-            setTextColor(Color.BLACK)
-            setLineSpacing(dp(4).toFloat(), 1f)
-        })
-        if (item.answerBelow) {
-            // 作答区：单独一行
-            val ansText = if (showAnswers) "（ ${item.answers.joinToString("　")} ）" else "（　　　　　　　　）"
-            col.addView(TextView(this).apply {
-                text = ansText
-                textSize = 24f
-                setTextColor(Color.BLACK)
-                setBackgroundResource(R.drawable.bg_answer_box)
-                gravity = Gravity.CENTER
-                minHeight = dp(52)
-                setPadding(dp(10), dp(4), dp(10), dp(4))
-                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(6) }
-            })
-            if (showAnswers && !item.hint.isNullOrEmpty()) {
-                col.addView(TextView(this).apply {
-                    text = "提示：${item.hint}"
-                    textSize = 16f
-                    setTextColor(0xFF444444.toInt())
-                    setPadding(dp(4), dp(2), 0, 0)
-                })
-            }
-        } else if (showAnswers && !item.hint.isNullOrEmpty()) {
-            col.addView(TextView(this).apply {
-                text = "提示：${item.hint}"
-                textSize = 16f
-                setTextColor(0xFF444444.toInt())
-                setPadding(dp(4), dp(2), 0, 0)
-            })
-        }
-        listBox.addView(col)
-    }
-
-    /** 把模板里的 "（##）" 依次替换：看答案 → 填答案；否则 → 空白括号。无占位符的题（如比较大小）在看答案时补一行答案。 */
+    /** 题干：有（##）时按 showAnswers 决定填答案还是留空白；无占位符的题原样显示。 */
     private fun buildItemText(item: PaperItem): String {
         val parts = item.template.split("（##）")
+        if (parts.size == 1) return item.template
         val sb = StringBuilder()
-        if (parts.size == 1) {
-            sb.append(item.template)
-            if (showAnswers && item.answers.isNotEmpty()) {
-                sb.append("\n答案：").append(item.answers.joinToString("　"))
-            }
-            return sb.toString()
-        }
         for (i in parts.indices) {
             sb.append(parts[i])
             if (i < parts.size - 1) {
@@ -210,10 +216,22 @@ class PaperActivity : AppCompatActivity() {
         return sb.toString()
     }
 
+    /** 看答案时显示的一行答案（我会填的答案已在括号里，这里给提示/答案列表）。 */
+    private fun answerLine(item: PaperItem): String {
+        val hasBlanks = item.template.contains("（##）")
+        val sb = StringBuilder()
+        if (!hasBlanks && item.answers.isNotEmpty()) sb.append("答案：").append(item.answers.joinToString("　"))
+        if (!item.hint.isNullOrEmpty()) {
+            if (sb.isNotEmpty()) sb.append("　")
+            sb.append("提示：").append(item.hint)
+        }
+        return sb.toString()
+    }
+
     private fun showRestartDialog() {
         AlertDialog.Builder(this)
             .setTitle("换一套新卷子？")
-            .setMessage("当前这张卷子会替换成新生成的一套，答案会重置。")
+            .setMessage("当前这张卷子会替换成新生成的一套，手写内容和答案会重置。")
             .setPositiveButton("换一套") { _, _ -> generateNew() }
             .setNegativeButton("继续做", null)
             .show()

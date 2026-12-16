@@ -59,7 +59,6 @@ class QuizActivity : AppCompatActivity() {
     private var count = 10
 
     private var questions: List<Question> = emptyList()
-    private val answerViews = ArrayList<TextView>()
     private val hintViews = ArrayList<TextView>()
     private var showAnswers = false
 
@@ -141,7 +140,6 @@ class QuizActivity : AppCompatActivity() {
             return
         }
         questions = fresh
-        answerViews.clear()
         hintViews.clear()
         showAnswers = false
         writingReset()
@@ -217,18 +215,11 @@ class QuizActivity : AppCompatActivity() {
             }
             q.visual?.let { v -> col.addView(buildVisualRow(v)) }
 
-            // 空白答案区：留一条空白横线（平板上直接在上面写）
-            val blank = TextView(this).apply {
-                text = "（                    ）"
-                textSize = 28f
-                setTextColor(Color.BLACK)
+            // 手写答题区：手机（手指）/ 平板（笔）都能直接在框里写
+            val blank = ScratchView(this).apply {
                 setBackgroundResource(R.drawable.bg_answer_box)
-                gravity = Gravity.CENTER
-                minHeight = dp(64)
-                setPadding(dp(12), dp(8), dp(12), dp(8))
             }
-            col.addView(blank, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8) })
-            answerViews.add(blank)
+            col.addView(blank, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(84)).apply { topMargin = dp(8) })
 
             val hint = TextView(this).apply {
                 text = ""

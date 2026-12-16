@@ -35,6 +35,7 @@ class ScratchView @JvmOverloads constructor(
     override fun onTouchEvent(event: MotionEvent): Boolean {
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
+                parent?.requestDisallowInterceptTouchEvent(true)
                 val p = Path()
                 p.moveTo(event.x, event.y)
                 paths.add(p)
@@ -50,6 +51,7 @@ class ScratchView @JvmOverloads constructor(
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                 current?.lineTo(event.x, event.y)
                 current = null
+                parent?.requestDisallowInterceptTouchEvent(false)
                 invalidate()
                 return true
             }
