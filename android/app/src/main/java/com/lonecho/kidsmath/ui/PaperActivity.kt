@@ -1,5 +1,6 @@
 package com.lonecho.kidsmath.ui
 
+import android.app.Dialog
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
@@ -9,6 +10,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.ScrollView
+import android.widget.Space
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
@@ -54,9 +56,10 @@ class PaperActivity : AppCompatActivity() {
     private lateinit var scratchPanel: View
     private lateinit var scratchView: ScratchView
 
-    /** 每题的文字视图 + 答案提示视图（切换看答案时只改文字，不清手写） */
-    private val itemTextViews = ArrayList<TextView>()
-    private val itemAnswerViews = ArrayList<TextView>()
+    /** 有内联空格（##）的题：InlineBlanksView（括号里直接手写）；切换看答案只切显示，不清手写 */
+    private val inlineViews = ArrayList<InlineBlanksView>()
+    /** 无内联空格的题：提示答案视图 */
+    private val itemAnswerViews = ArrayList<Pair<TextView, PaperItem>>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -110,7 +113,7 @@ class PaperActivity : AppCompatActivity() {
         scratchPanel.visibility = View.GONE
         btnScratch.isSelected = false
         scratchView.clear()
-        itemTextViews.clear()
+        inlineViews.clear()
         itemAnswerViews.clear()
         render()
         scroll.scrollTo(0, 0)
@@ -126,23 +129,16 @@ class PaperActivity : AppCompatActivity() {
         } else {
             tvTime.text = ""
         }
-        // 只更新文字，不重建视图（手写内容保留）
-        val p = paper ?: return
-        var k = 0
-        for (sec in p.sections) for (item in sec.items) {
-            val tv = itemTextViews.getOrNull(k)
-            val av = itemAnswerViews.getOrNull(k)
-            if (tv != null) tv.text = itemPrefix(k) + buildItemText(item)
-            if (av != null) {
-                if (showAnswers) {
-                    av.visibility = View.VISIBLE
-                    av.text = answerLine(item)
-                } else {
-                    av.text = ""
-                    av.visibility = View.GONE
-                }
+        // 只更新显示，不重建视图（手写内容保留）
+        for (v in inlineViews) v.setShowAnswers(showAnswers)
+        for ((av, item) in itemAnswerViews) {
+            if (showAnswers) {
+                av.visibility = View.VISIBLE
+                av.text = answerLine(item)
+            } else {
+                av.text = ""
+                av.visibility = View.GONE
             }
-            k++
         }
     }
 
@@ -164,34 +160,39 @@ class PaperActivity : AppCompatActivity() {
                 no++
                 val col = LinearLayout(this).apply {
                     orientation = LinearLayout.VERTICAL
-                    layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(12) }
+                    layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(10) }
                 }
-                val tv = TextView(this).apply {
-                    text = "$no. " + buildItemText(item)
-                    textSize = 15f
-                    setTextColor(Color.BLACK)
-                    setLineSpacing(dp(4).toFloat(), 1f)
-                }
-                col.addView(tv)
-                itemTextViews.add(tv)
+                if (item.template.contains("（##）")) {
+                    // 括号里直接手写：题目文字 + 可写空格
+                    val v = InlineBlanksView(this)
+                    v.setContent("$no. ${item.template}", item.answers, showAnswers)
+                    v.onBlankTap = { idx -> if (!showAnswers) showBlankInputDialog(no, idx, v) }
+                    col.addView(v, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+                    inlineViews.add(v)
+                } else {
+                    val tv = TextView(this).apply {
+                        text = "$no. " + item.template
+                        textSize = 15f
+                        setTextColor(Color.BLACK)
+                        setLineSpacing(dp(4).toFloat(), 1f)
+                    }
+                    col.addView(tv)
+                    // 手写答题框：手机手指 / 平板电磁笔 都能写（竖式、应用题在框里写）
+                    val box = ScratchView(this).apply {
+                        setBackgroundResource(R.drawable.bg_answer_box)
+                    }
+                    col.addView(box, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(56)).apply { topMargin = dp(6) })
 
-                // 手写答题框：手机手指 / 平板电磁笔 都能写
-                val box = ScratchView(this).apply {
-                    setBackgroundResource(R.drawable.bg_answer_box)
+                    val answerView = TextView(this).apply {
+                        text = ""
+                        textSize = 12f
+                        setTextColor(0xFF1E7B3C.toInt())
+                        setPadding(dp(4), dp(4), 0, 0)
+                        visibility = View.GONE
+                    }
+                    col.addView(answerView)
+                    itemAnswerViews.add(answerView to item)
                 }
-                val boxHeight = if (item.answerBelow) dp(56) else dp(44)
-                col.addView(box, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, boxHeight).apply { topMargin = dp(6) })
-
-                val answerView = TextView(this).apply {
-                    text = ""
-                    textSize = 12f
-                    setTextColor(0xFF1E7B3C.toInt())
-                    setPadding(dp(4), dp(4), 0, 0)
-                    visibility = View.GONE
-                }
-                col.addView(answerView)
-                itemAnswerViews.add(answerView)
-
                 listBox.addView(col)
             }
         }
@@ -227,6 +228,136 @@ class PaperActivity : AppCompatActivity() {
             sb.append("提示：").append(item.hint)
         }
         return sb.toString()
+    }
+
+    /** 手指点括号：弹大书写板（可切数字键盘）→ 结果填进括号。带笔设备不会走到这里（笔直接在括号里写）。 */
+    private fun showBlankInputDialog(no: Int, blankIdx: Int, view: InlineBlanksView) {
+        val dlg = Dialog(this)
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(Color.WHITE)
+            setPadding(dp(16), dp(14), dp(16), dp(14))
+        }
+        root.addView(TextView(this).apply {
+            text = "第 $no 题 · 第 ${blankIdx + 1} 个空"
+            textSize = 16f
+            setTextColor(Color.BLACK)
+            setTypeface(android.graphics.Typeface.DEFAULT_BOLD)
+        })
+
+        // 切换：手写 / 键盘
+        val tabRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(10), 0, dp(8)) }
+        val tabWrite = TextView(this).apply { text = "手写"; textSize = 14f; gravity = Gravity.CENTER; setTypeface(android.graphics.Typeface.DEFAULT_BOLD) }
+        val tabKey = TextView(this).apply { text = "数字键盘"; textSize = 14f; gravity = Gravity.CENTER; setTypeface(android.graphics.Typeface.DEFAULT_BOLD) }
+        tabRow.addView(tabWrite, LinearLayout.LayoutParams(0, dp(38), 1f))
+        tabRow.addView(Space(this), LinearLayout.LayoutParams(dp(8), 1))
+        tabRow.addView(tabKey, LinearLayout.LayoutParams(0, dp(38), 1f))
+        root.addView(tabRow)
+
+        val strokeBoard = ScratchView(this).apply {
+            setBackgroundResource(R.drawable.bg_answer_box)
+            setPadding(dp(4), dp(4), dp(4), dp(4))
+        }
+        val keypadBox = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            visibility = View.GONE
+        }
+        var typed = ""
+        val preview = TextView(this).apply {
+            text = "输入："
+            textSize = 16f
+            setTextColor(Color.BLACK)
+            setTypeface(android.graphics.Typeface.DEFAULT_BOLD)
+            setBackgroundResource(R.drawable.bg_answer_box)
+            gravity = Gravity.CENTER
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(46))
+        }
+        keypadBox.addView(preview)
+        val keys = listOf(listOf("1", "2", "3"), listOf("4", "5", "6"), listOf("7", "8", "9"), listOf("⌫", "0", "清"))
+        for (row in keys) {
+            val rl = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            for (k in row) {
+                val b = TextView(this).apply {
+                    text = k
+                    textSize = 20f
+                    gravity = Gravity.CENTER
+                    setTypeface(android.graphics.Typeface.DEFAULT_BOLD)
+                    setTextColor(if (k == "清") Color.parseColor("#E04B3A") else Color.BLACK)
+                    setBackgroundResource(R.drawable.bg_box)
+                    setOnClickListener {
+                        when (k) {
+                            "⌫" -> if (typed.isNotEmpty()) typed = typed.dropLast(1)
+                            "清" -> typed = ""
+                            else -> if (typed.length < 4) typed += k
+                        }
+                        preview.text = "输入：$typed"
+                    }
+                }
+                rl.addView(b, LinearLayout.LayoutParams(0, 0, 1f).apply { height = dp(48); setMargins(dp(3), dp(3), dp(3), dp(3)) })
+            }
+            keypadBox.addView(rl)
+        }
+
+        val content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        content.addView(strokeBoard, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(220)))
+        content.addView(keypadBox, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        root.addView(content)
+
+        fun selectMode(keyboard: Boolean) {
+            strokeBoard.visibility = if (keyboard) View.GONE else View.VISIBLE
+            keypadBox.visibility = if (keyboard) View.VISIBLE else View.GONE
+            tabWrite.isSelected = !keyboard
+            tabKey.isSelected = keyboard
+            tabWrite.setTextColor(if (!keyboard) 0xFFFFFFFF.toInt() else Color.BLACK)
+            tabKey.setTextColor(if (keyboard) 0xFFFFFFFF.toInt() else Color.BLACK)
+            tabWrite.setBackgroundResource(R.drawable.bg_box)
+            tabKey.setBackgroundResource(R.drawable.bg_box)
+        }
+        var keyboardMode = false
+        tabWrite.setOnClickListener { keyboardMode = false; selectMode(false) }
+        tabKey.setOnClickListener { keyboardMode = true; selectMode(true) }
+        selectMode(false)
+
+        // 底部：取消 / 确定
+        val btnRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(10), 0, 0) }
+        val btnClear = TextView(this).apply {
+            text = "清空"; textSize = 14f; gravity = Gravity.CENTER
+            setTextColor(Color.BLACK); setBackgroundResource(R.drawable.bg_box); setTypeface(android.graphics.Typeface.DEFAULT_BOLD)
+            setOnClickListener {
+                if (keyboardMode) { typed = ""; preview.text = "输入：" } else strokeBoard.clear()
+            }
+        }
+        val btnCancel = TextView(this).apply {
+            text = "取消"; textSize = 14f; gravity = Gravity.CENTER
+            setTextColor(Color.BLACK); setBackgroundResource(R.drawable.bg_box); setTypeface(android.graphics.Typeface.DEFAULT_BOLD)
+            setOnClickListener { dlg.dismiss() }
+        }
+        val btnOk = TextView(this).apply {
+            text = "确定"; textSize = 15f; gravity = Gravity.CENTER
+            setTextColor(Color.WHITE); setBackgroundResource(R.drawable.bg_box_inverse); setTypeface(android.graphics.Typeface.DEFAULT_BOLD)
+            setOnClickListener {
+                if (keyboardMode) {
+                    if (typed.isEmpty()) return@setOnClickListener
+                    view.setTyped(blankIdx, typed)
+                } else {
+                    if (strokeBoard.isEmpty()) return@setOnClickListener
+                    view.setImage(blankIdx, strokeBoard.exportBitmap())
+                }
+                dlg.dismiss()
+            }
+        }
+        btnRow.addView(btnClear, LinearLayout.LayoutParams(0, dp(44), 1f))
+        btnRow.addView(Space(this), LinearLayout.LayoutParams(dp(8), 1))
+        btnRow.addView(btnCancel, LinearLayout.LayoutParams(0, dp(44), 1f))
+        btnRow.addView(Space(this), LinearLayout.LayoutParams(dp(8), 1))
+        btnRow.addView(btnOk, LinearLayout.LayoutParams(0, dp(44), 2f))
+        root.addView(btnRow)
+
+        dlg.setContentView(root)
+        dlg.show()
+        val dm = resources.displayMetrics
+        val w = minOf(dm.widthPixels - dp(24), dp(560))
+        dlg.window?.setLayout(w, ViewGroup.LayoutParams.WRAP_CONTENT)
     }
 
     private fun showRestartDialog() {

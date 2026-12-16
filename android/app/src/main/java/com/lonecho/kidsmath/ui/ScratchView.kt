@@ -1,6 +1,7 @@
 package com.lonecho.kidsmath.ui
 
 import android.content.Context
+import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
@@ -63,5 +64,17 @@ class ScratchView @JvmOverloads constructor(
         paths.clear()
         current = null
         invalidate()
+    }
+
+    fun isEmpty(): Boolean = paths.isEmpty()
+
+    /** 把当前笔迹导出成透明底位图（用于手指模式把大书写板笔迹缩略显示在括号里）。 */
+    fun exportBitmap(): Bitmap {
+        val w = width.coerceAtLeast(1)
+        val h = height.coerceAtLeast(1)
+        val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val c = Canvas(bmp)
+        for (p in paths) c.drawPath(p, paint)
+        return bmp
     }
 }
