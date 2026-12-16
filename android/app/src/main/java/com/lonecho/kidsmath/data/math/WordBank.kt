@@ -173,7 +173,7 @@ object WordBank {
             prompt = "参加${picked[i].first}的同学比参加${picked[j].first}的同学${word}几人？",
             answerText = kotlin.math.abs(nums[j] - nums[i]).toString(),
             hint = "看表格：${picked[i].first} ${nums[i]} 人，${picked[j].first} ${nums[j]} 人；求相差用大数减小数",
-            table = picked.mapIndexed { k, p -> "${p.first} ${p.second} ${nums[k]} 人" },
+            table = picked.mapIndexed { k, p -> "${p.first} ${nums[k]} 人" },
         )
     }
 
