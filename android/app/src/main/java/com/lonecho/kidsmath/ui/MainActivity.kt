@@ -130,14 +130,14 @@ class MainActivity : AppCompatActivity() {
         val tv = TextView(this)
         tv.text = text
         tv.isSingleLine = true
-        tv.textSize = if (tablet) 16f else 17f
+        tv.textSize = if (tablet) 15f else 15f
         tv.setTypeface(android.graphics.Typeface.DEFAULT_BOLD)
         tv.setTextColor(if (selected) 0xFFFFFFFF.toInt() else 0xFF1F2328.toInt())
         tv.gravity = Gravity.CENTER
         tv.setBackgroundResource(R.drawable.bg_box)
         tv.isSelected = selected
-        tv.setPadding(dp(if (tablet) 14 else 18), 0, dp(if (tablet) 14 else 18), 0)
-        val lp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(if (tablet) 46 else 50))
+        tv.setPadding(dp(if (tablet) 12 else 14), 0, dp(if (tablet) 12 else 14), 0)
+        val lp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(if (tablet) 40 else 42))
         lp.marginEnd = dp(8)
         tv.layoutParams = lp
         tv.setOnClickListener { onClick() }

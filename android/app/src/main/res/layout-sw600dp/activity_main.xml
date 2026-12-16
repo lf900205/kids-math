@@ -21,7 +21,7 @@
             android:layout_height="wrap_content"
             android:text="学习一下"
             android:textColor="@color/ink"
-            android:textSize="34sp"
+            android:textSize="26sp"
             android:textStyle="bold" />
 
         <TextView
@@ -31,12 +31,12 @@
             android:layout_marginTop="4dp"
             android:text="二年级 · 累计练习 0 次"
             android:textColor="@color/ink_soft"
-            android:textSize="17sp" />
+            android:textSize="13sp" />
 
         <TextView
             android:id="@+id/m_role"
             android:layout_width="wrap_content"
-            android:layout_height="48dp"
+            android:layout_height="40dp"
             android:layout_marginTop="16dp"
             android:background="@drawable/bg_box"
             android:gravity="center"
@@ -44,7 +44,7 @@
             android:paddingEnd="16dp"
             android:text="学生"
             android:textColor="@color/ink"
-            android:textSize="18sp" />
+            android:textSize="15sp" />
 
         <TextView
             android:layout_width="wrap_content"
@@ -52,7 +52,7 @@
             android:layout_marginTop="20dp"
             android:text="学科"
             android:textColor="@color/ink_soft"
-            android:textSize="18sp" />
+            android:textSize="15sp" />
 
         <LinearLayout
             android:id="@+id/m_subjects"
@@ -67,7 +67,7 @@
             android:layout_marginTop="16dp"
             android:text="板块"
             android:textColor="@color/ink_soft"
-            android:textSize="18sp" />
+            android:textSize="15sp" />
 
         <LinearLayout
             android:id="@+id/m_sections"
@@ -82,7 +82,7 @@
             android:layout_marginTop="16dp"
             android:text="这一组做："
             android:textColor="@color/ink_soft"
-            android:textSize="18sp" />
+            android:textSize="15sp" />
 
         <LinearLayout
             android:layout_width="wrap_content"
@@ -93,19 +93,19 @@
             <TextView
                 android:id="@+id/m_count_10"
                 android:layout_width="wrap_content"
-                android:layout_height="48dp"
+                android:layout_height="40dp"
                 android:background="@drawable/bg_box"
                 android:gravity="center"
                 android:paddingStart="20dp"
                 android:paddingEnd="20dp"
                 android:text="10 题"
                 android:textColor="@color/ink"
-                android:textSize="18sp" />
+                android:textSize="15sp" />
 
             <TextView
                 android:id="@+id/m_count_20"
                 android:layout_width="wrap_content"
-                android:layout_height="48dp"
+                android:layout_height="40dp"
                 android:layout_marginStart="10dp"
                 android:background="@drawable/bg_box"
                 android:gravity="center"
@@ -113,7 +113,7 @@
                 android:paddingEnd="20dp"
                 android:text="20 题"
                 android:textColor="@color/ink"
-                android:textSize="18sp" />
+                android:textSize="15sp" />
         </LinearLayout>
 
         <Space
@@ -124,23 +124,23 @@
         <TextView
             android:id="@+id/m_sound"
             android:layout_width="match_parent"
-            android:layout_height="56dp"
+            android:layout_height="48dp"
             android:background="@drawable/bg_box"
             android:gravity="center"
             android:text="声音：开"
             android:textColor="@color/ink"
-            android:textSize="18sp" />
+            android:textSize="15sp" />
 
         <TextView
             android:id="@+id/m_history"
             android:layout_width="match_parent"
-            android:layout_height="56dp"
+            android:layout_height="48dp"
             android:layout_marginTop="10dp"
             android:background="@drawable/bg_box"
             android:gravity="center"
             android:text="练习记录"
             android:textColor="@color/ink"
-            android:textSize="18sp" />
+            android:textSize="15sp" />
     </LinearLayout>
 
     <View

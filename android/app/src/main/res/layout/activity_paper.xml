@@ -31,7 +31,7 @@
                 android:layout_height="wrap_content"
                 android:text="二年级数学期末检测卷"
                 android:textColor="@color/ink"
-                android:textSize="24sp"
+                android:textSize="20sp"
                 android:textStyle="bold" />
 
             <LinearLayout
@@ -46,7 +46,7 @@
                     android:layout_marginTop="2dp"
                     android:text="时间：60 分钟　满分：100 分"
                     android:textColor="@color/ink_soft"
-                    android:textSize="15sp" />
+                    android:textSize="12sp" />
 
                 <TextView
                     android:id="@+id/p_time"
@@ -56,21 +56,21 @@
                     android:layout_marginTop="2dp"
                     android:text=""
                     android:textColor="@color/ink_soft"
-                    android:textSize="15sp" />
+                    android:textSize="12sp" />
             </LinearLayout>
         </LinearLayout>
 
         <TextView
             android:id="@+id/p_share"
             android:layout_width="wrap_content"
-            android:layout_height="52dp"
+            android:layout_height="40dp"
             android:background="@drawable/bg_box"
             android:gravity="center"
-            android:paddingStart="16dp"
-            android:paddingEnd="16dp"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp"
             android:text="发送给家长"
             android:textColor="@color/ink"
-            android:textSize="16sp"
+            android:textSize="13sp"
             android:textStyle="bold" />
     </LinearLayout>
 
@@ -119,20 +119,20 @@
                     android:layout_weight="1"
                     android:text="草稿本（写竖式 / 打草稿）"
                     android:textColor="@color/ink"
-                    android:textSize="20sp"
+                    android:textSize="15sp"
                     android:textStyle="bold" />
 
                 <TextView
                     android:id="@+id/p_scratch_clear"
                     android:layout_width="wrap_content"
-                    android:layout_height="52dp"
+                    android:layout_height="40dp"
                     android:background="@drawable/bg_box"
                     android:gravity="center"
-                    android:paddingStart="16dp"
-                    android:paddingEnd="16dp"
+                    android:paddingStart="12dp"
+                    android:paddingEnd="12dp"
                     android:text="清空"
                     android:textColor="@color/ink"
-                    android:textSize="18sp"
+                    android:textSize="14sp"
                     android:textStyle="bold" />
             </LinearLayout>
 
@@ -159,26 +159,26 @@
         <TextView
             android:id="@+id/p_scratch_toggle"
             android:layout_width="0dp"
-            android:layout_height="60dp"
+            android:layout_height="46dp"
             android:layout_weight="1"
             android:background="@drawable/bg_box"
             android:gravity="center"
             android:text="草稿本"
             android:textColor="@color/ink"
-            android:textSize="20sp"
+            android:textSize="15sp"
             android:textStyle="bold" />
 
         <TextView
             android:id="@+id/p_answer_btn"
             android:layout_width="0dp"
-            android:layout_height="60dp"
+            android:layout_height="46dp"
             android:layout_marginStart="10dp"
             android:layout_weight="2"
             android:background="@drawable/bg_box_inverse"
             android:gravity="center"
             android:text="看答案"
             android:textColor="@color/on_primary"
-            android:textSize="22sp"
+            android:textSize="16sp"
             android:textStyle="bold" />
     </LinearLayout>
 </LinearLayout>

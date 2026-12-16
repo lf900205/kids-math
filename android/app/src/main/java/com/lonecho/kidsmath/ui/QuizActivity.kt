@@ -177,7 +177,7 @@ class QuizActivity : AppCompatActivity() {
         sheetBox.removeAllViews()
         sheetBox.addView(TextView(this).apply {
             text = "一、${topic.title}（共 ${questions.size} 题）"
-            textSize = 22f
+            textSize = 16f
             setTextColor(Color.BLACK)
             setTypeface(android.graphics.Typeface.DEFAULT_BOLD)
             setPadding(0, dp(4), 0, dp(8))
@@ -192,14 +192,14 @@ class QuizActivity : AppCompatActivity() {
             val qRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
             qRow.addView(TextView(this).apply {
                 text = "${i + 1}."
-                textSize = 24f
+                textSize = 18f
                 setTextColor(Color.BLACK)
                 setTypeface(android.graphics.Typeface.DEFAULT_BOLD)
                 setPadding(0, 0, dp(6), 0)
             })
             qRow.addView(TextView(this).apply {
                 text = q.prompt
-                textSize = if (isWordLike(q)) 24f else 30f
+                textSize = if (isWordLike(q)) 18f else 22f
                 setTextColor(Color.BLACK)
                 setTypeface(android.graphics.Typeface.DEFAULT_BOLD)
                 setLineSpacing(dp(4).toFloat(), 1f)
@@ -219,11 +219,11 @@ class QuizActivity : AppCompatActivity() {
             val blank = ScratchView(this).apply {
                 setBackgroundResource(R.drawable.bg_answer_box)
             }
-            col.addView(blank, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(84)).apply { topMargin = dp(8) })
+            col.addView(blank, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(64)).apply { topMargin = dp(6) })
 
             val hint = TextView(this).apply {
                 text = ""
-                textSize = 18f
+                textSize = 14f
                 setTextColor(Color.BLACK)
                 setPadding(dp(4), dp(4), 0, 0)
                 visibility = View.GONE
@@ -235,7 +235,7 @@ class QuizActivity : AppCompatActivity() {
         }
         sheetBox.addView(TextView(this).apply {
             text = "—— 共 ${questions.size} 题 ——"
-            textSize = 16f; setTextColor(0xFF444444.toInt()); gravity = Gravity.CENTER
+            textSize = 13f; setTextColor(0xFF444444.toInt()); gravity = Gravity.CENTER
             setPadding(0, dp(8), 0, dp(12))
         })
     }

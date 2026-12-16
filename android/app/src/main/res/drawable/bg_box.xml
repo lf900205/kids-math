@@ -10,14 +10,14 @@
         <shape android:shape="rectangle">
             <solid android:color="#EAF0FF" />
             <corners android:radius="14dp" />
-            <stroke android:width="1.5dp" android:color="@color/primary" />
+            <stroke android:width="1dp" android:color="@color/primary" />
         </shape>
     </item>
     <item>
         <shape android:shape="rectangle">
             <solid android:color="@color/surface" />
             <corners android:radius="14dp" />
-            <stroke android:width="1.5dp" android:color="@color/line" />
+            <stroke android:width="1dp" android:color="@color/line" />
         </shape>
     </item>
 </selector>

@@ -13,7 +13,7 @@
         android:layout_height="wrap_content"
         android:text="100 以内加法  9/10  ★★★  01:23"
         android:textColor="@color/ink"
-        android:textSize="20sp"
+        android:textSize="15sp"
         android:textStyle="bold" />
 
     <TextView
@@ -23,5 +23,5 @@
         android:layout_marginTop="4dp"
         android:text="12-16 14:05 · 数学 · 口算"
         android:textColor="@color/ink_soft"
-        android:textSize="15sp" />
+        android:textSize="12sp" />
 </LinearLayout>
