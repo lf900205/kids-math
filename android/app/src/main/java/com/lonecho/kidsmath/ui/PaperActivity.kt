@@ -154,7 +154,7 @@ class PaperActivity : AppCompatActivity() {
         for (sec in p.sections) {
             listBox.addView(TextView(this).apply {
                 text = "${sec.heading}${sec.scoreNote}"
-                textSize = 16f
+                textSize = 14f
                 setTextColor(Color.BLACK)
                 setTypeface(android.graphics.Typeface.DEFAULT_BOLD)
                 setPadding(0, dp(10), 0, dp(4))
@@ -167,7 +167,7 @@ class PaperActivity : AppCompatActivity() {
                 }
                 val tv = TextView(this).apply {
                     text = "$no. " + buildItemText(item)
-                    textSize = 16f
+                    textSize = 15f
                     setTextColor(Color.BLACK)
                     setLineSpacing(dp(4).toFloat(), 1f)
                 }
@@ -178,12 +178,12 @@ class PaperActivity : AppCompatActivity() {
                 val box = ScratchView(this).apply {
                     setBackgroundResource(R.drawable.bg_answer_box)
                 }
-                val boxHeight = if (item.answerBelow) dp(64) else dp(48)
+                val boxHeight = if (item.answerBelow) dp(56) else dp(44)
                 col.addView(box, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, boxHeight).apply { topMargin = dp(6) })
 
                 val answerView = TextView(this).apply {
                     text = ""
-                    textSize = 14f
+                    textSize = 12f
                     setTextColor(0xFF1E7B3C.toInt())
                     setPadding(dp(4), dp(4), 0, 0)
                     visibility = View.GONE

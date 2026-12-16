@@ -26,7 +26,8 @@ class TopicAdapter(
 
     override fun onBindViewHolder(holder: VH, position: Int) {
         val t = items[position]
-        holder.title.text = "${t.emoji} ${t.title}"
+        holder.emoji.text = t.emoji
+        holder.title.text = t.title
         holder.sub.text = t.subtitle
         holder.itemView.setOnClickListener { onClick(t) }
     }
@@ -34,6 +35,7 @@ class TopicAdapter(
     override fun getItemCount(): Int = items.size
 
     class VH(v: View) : RecyclerView.ViewHolder(v) {
+        val emoji: TextView = v.findViewById(R.id.t_emoji)
         val title: TextView = v.findViewById(R.id.t_title)
         val sub: TextView = v.findViewById(R.id.t_sub)
     }

@@ -8,7 +8,7 @@ import android.view.View
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
-import androidx.recyclerview.widget.GridLayoutManager
+import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.lonecho.kidsmath.R
 import com.lonecho.kidsmath.data.model.Section
@@ -53,13 +53,8 @@ class MainActivity : AppCompatActivity() {
         }
 
         val topicsView = findViewById<RecyclerView>(R.id.m_topics)
-        topicsView.layoutManager = GridLayoutManager(this, gridColumns())
+        topicsView.layoutManager = LinearLayoutManager(this)
         topicsView.adapter = adapter
-        // 按实际可用宽度算列数（平板/手机/横竖屏都合适）
-        topicsView.post {
-            val cols = (topicsView.width / dp(190)).coerceIn(2, 5)
-            (topicsView.layoutManager as? GridLayoutManager)?.spanCount = cols
-        }
 
         findViewById<View>(R.id.m_sound).setOnClickListener { toggleSound() }
         findViewById<View>(R.id.m_history).setOnClickListener {
@@ -83,15 +78,6 @@ class MainActivity : AppCompatActivity() {
         findViewById<TextView>(R.id.m_role).text = roleName()
     }
 
-    private fun gridColumns(): Int {
-        val w = resources.configuration.screenWidthDp
-        return when {
-            w >= 840 -> 4
-            w >= 600 -> 3
-            w >= 380 -> 2
-            else -> 2
-        }
-    }
 
     private fun roleName(): String = if (settings.role == "parent") "家长" else "学生"
 
@@ -126,19 +112,18 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun chip(text: String, selected: Boolean, onClick: () -> Unit): TextView {
-        val tablet = resources.configuration.smallestScreenWidthDp >= 600
         val tv = TextView(this)
         tv.text = text
         tv.isSingleLine = true
-        tv.textSize = if (tablet) 15f else 15f
+        tv.textSize = 13f
         tv.setTypeface(android.graphics.Typeface.DEFAULT_BOLD)
         tv.setTextColor(if (selected) 0xFFFFFFFF.toInt() else 0xFF1F2328.toInt())
         tv.gravity = Gravity.CENTER
         tv.setBackgroundResource(R.drawable.bg_box)
         tv.isSelected = selected
-        tv.setPadding(dp(if (tablet) 12 else 14), 0, dp(if (tablet) 12 else 14), 0)
-        val lp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(if (tablet) 40 else 42))
-        lp.marginEnd = dp(8)
+        tv.setPadding(dp(12), 0, dp(12), 0)
+        val lp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(34))
+        lp.marginEnd = dp(6)
         tv.layoutParams = lp
         tv.setOnClickListener { onClick() }
         return tv

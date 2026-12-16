@@ -1,119 +1,107 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 平板横屏（10.3 寸墨水屏）：左侧导航（学科/板块/题量/统计），右侧题型网格 -->
+<!-- 首页（平板，横竖屏共用）：左侧紧凑控制栏 + 右侧题型单列列表 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/bg"
-    android:orientation="horizontal"
-    android:fitsSystemWindows="true">
+    android:fitsSystemWindows="true"
+    android:orientation="horizontal">
 
+    <!-- 左栏 -->
     <LinearLayout
-        android:layout_width="300dp"
+        android:layout_width="240dp"
         android:layout_height="match_parent"
         android:orientation="vertical"
-        android:paddingStart="20dp"
-        android:paddingTop="20dp"
-        android:paddingEnd="12dp"
-        android:paddingBottom="16dp">
+        android:paddingStart="18dp"
+        android:paddingTop="14dp"
+        android:paddingEnd="10dp"
+        android:paddingBottom="14dp">
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="学习一下"
             android:textColor="@color/ink"
-            android:textSize="24sp"
+            android:textSize="22sp"
             android:textStyle="bold" />
 
         <TextView
             android:id="@+id/m_total"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
+            android:layout_marginTop="2dp"
             android:text="二年级 · 累计练习 0 次"
             android:textColor="@color/ink_soft"
-            android:textSize="13sp" />
-
-        <TextView
-            android:id="@+id/m_role"
-            android:layout_width="wrap_content"
-            android:layout_height="40dp"
-            android:layout_marginTop="16dp"
-            android:background="@drawable/bg_box"
-            android:gravity="center"
-            android:paddingStart="16dp"
-            android:paddingEnd="16dp"
-            android:text="学生"
-            android:textColor="@color/ink"
-            android:textSize="15sp" />
+            android:textSize="12sp" />
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
+            android:layout_marginTop="16dp"
             android:text="学科"
             android:textColor="@color/ink_soft"
-            android:textSize="13sp" />
+            android:textSize="12sp" />
 
         <LinearLayout
             android:id="@+id/m_subjects"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
+            android:layout_marginTop="4dp"
             android:orientation="horizontal" />
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
+            android:layout_marginTop="12dp"
             android:text="板块"
             android:textColor="@color/ink_soft"
-            android:textSize="13sp" />
+            android:textSize="12sp" />
 
         <LinearLayout
             android:id="@+id/m_sections"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
+            android:layout_marginTop="4dp"
             android:orientation="horizontal" />
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
+            android:layout_marginTop="12dp"
             android:text="这一组做："
             android:textColor="@color/ink_soft"
-            android:textSize="13sp" />
+            android:textSize="12sp" />
 
         <LinearLayout
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
+            android:layout_marginTop="4dp"
             android:orientation="horizontal">
 
             <TextView
                 android:id="@+id/m_count_10"
                 android:layout_width="wrap_content"
-                android:layout_height="40dp"
+                android:layout_height="34dp"
                 android:background="@drawable/bg_box"
                 android:gravity="center"
-                android:paddingStart="20dp"
-                android:paddingEnd="20dp"
+                android:paddingStart="14dp"
+                android:paddingEnd="14dp"
                 android:text="10 题"
                 android:textColor="@color/ink"
-                android:textSize="15sp" />
+                android:textSize="13sp" />
 
             <TextView
                 android:id="@+id/m_count_20"
                 android:layout_width="wrap_content"
-                android:layout_height="40dp"
-                android:layout_marginStart="10dp"
+                android:layout_height="34dp"
+                android:layout_marginStart="8dp"
                 android:background="@drawable/bg_box"
                 android:gravity="center"
-                android:paddingStart="20dp"
-                android:paddingEnd="20dp"
+                android:paddingStart="14dp"
+                android:paddingEnd="14dp"
                 android:text="20 题"
                 android:textColor="@color/ink"
-                android:textSize="15sp" />
+                android:textSize="13sp" />
         </LinearLayout>
 
         <Space
@@ -122,42 +110,52 @@
             android:layout_weight="1" />
 
         <TextView
+            android:id="@+id/m_role"
+            android:layout_width="match_parent"
+            android:layout_height="38dp"
+            android:background="@drawable/bg_box"
+            android:gravity="center"
+            android:text="学生"
+            android:textColor="@color/ink"
+            android:textSize="14sp" />
+
+        <TextView
             android:id="@+id/m_sound"
             android:layout_width="match_parent"
-            android:layout_height="48dp"
+            android:layout_height="38dp"
+            android:layout_marginTop="8dp"
             android:background="@drawable/bg_box"
             android:gravity="center"
             android:text="声音：开"
             android:textColor="@color/ink"
-            android:textSize="15sp" />
+            android:textSize="14sp" />
 
         <TextView
             android:id="@+id/m_history"
             android:layout_width="match_parent"
-            android:layout_height="48dp"
-            android:layout_marginTop="10dp"
+            android:layout_height="38dp"
+            android:layout_marginTop="8dp"
             android:background="@drawable/bg_box"
             android:gravity="center"
             android:text="练习记录"
             android:textColor="@color/ink"
-            android:textSize="15sp" />
+            android:textSize="14sp" />
     </LinearLayout>
 
     <View
-        android:layout_width="2dp"
+        android:layout_width="1dp"
         android:layout_height="match_parent"
-        android:layout_marginTop="20dp"
-        android:layout_marginBottom="20dp"
+        android:layout_marginTop="14dp"
+        android:layout_marginBottom="14dp"
         android:background="@color/line" />
 
+    <!-- 右侧题型单列列表 -->
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/m_topics"
         android:layout_width="0dp"
         android:layout_height="match_parent"
         android:layout_weight="1"
         android:clipToPadding="false"
-        android:paddingStart="16dp"
-        android:paddingTop="20dp"
-        android:paddingEnd="16dp"
-        android:paddingBottom="16dp" />
+        android:paddingTop="8dp"
+        android:paddingBottom="12dp" />
 </LinearLayout>

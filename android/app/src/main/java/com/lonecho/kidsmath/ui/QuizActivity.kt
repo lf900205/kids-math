@@ -177,7 +177,7 @@ class QuizActivity : AppCompatActivity() {
         sheetBox.removeAllViews()
         sheetBox.addView(TextView(this).apply {
             text = "一、${topic.title}（共 ${questions.size} 题）"
-            textSize = 16f
+            textSize = 14f
             setTextColor(Color.BLACK)
             setTypeface(android.graphics.Typeface.DEFAULT_BOLD)
             setPadding(0, dp(4), 0, dp(8))
@@ -192,14 +192,14 @@ class QuizActivity : AppCompatActivity() {
             val qRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
             qRow.addView(TextView(this).apply {
                 text = "${i + 1}."
-                textSize = 18f
+                textSize = 15f
                 setTextColor(Color.BLACK)
                 setTypeface(android.graphics.Typeface.DEFAULT_BOLD)
                 setPadding(0, 0, dp(6), 0)
             })
             qRow.addView(TextView(this).apply {
                 text = q.prompt
-                textSize = if (isWordLike(q)) 18f else 22f
+                textSize = if (isWordLike(q)) 16f else 19f
                 setTextColor(Color.BLACK)
                 setTypeface(android.graphics.Typeface.DEFAULT_BOLD)
                 setLineSpacing(dp(4).toFloat(), 1f)
@@ -219,11 +219,11 @@ class QuizActivity : AppCompatActivity() {
             val blank = ScratchView(this).apply {
                 setBackgroundResource(R.drawable.bg_answer_box)
             }
-            col.addView(blank, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(64)).apply { topMargin = dp(6) })
+            col.addView(blank, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(56)).apply { topMargin = dp(6) })
 
             val hint = TextView(this).apply {
                 text = ""
-                textSize = 14f
+                textSize = 12f
                 setTextColor(Color.BLACK)
                 setPadding(dp(4), dp(4), 0, 0)
                 visibility = View.GONE
@@ -325,7 +325,7 @@ class QuizActivity : AppCompatActivity() {
         })
         if (v.bottomCount > 0) col.addView(emojiLine(v.emoji, v.bottomCount, v.bottomLabel ?: ""))
         else if (!v.bottomLabel.isNullOrEmpty()) col.addView(TextView(this).apply {
-            text = v.bottomLabel; textSize = 16f; setTextColor(Color.BLACK); gravity = Gravity.CENTER
+            text = v.bottomLabel; textSize = 14f; setTextColor(Color.BLACK); gravity = Gravity.CENTER
         })
         return col
     }
