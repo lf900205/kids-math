@@ -19,6 +19,7 @@ import com.lonecho.kidsmath.data.store.History
 import com.lonecho.kidsmath.data.store.PackStore
 import com.lonecho.kidsmath.data.store.Settings
 import com.lonecho.kidsmath.data.store.Sound
+import com.lonecho.kidsmath.data.store.Updater
 import kotlin.concurrent.thread
 
 /**
@@ -72,6 +73,7 @@ class MainActivity : AppCompatActivity() {
         bindCount()
         bindSound()
         refreshPacksInBackground()
+        Updater.check(this)
     }
 
     override fun onResume() {

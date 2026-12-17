@@ -27,6 +27,8 @@ class ScratchView @JvmOverloads constructor(
     }
     private val paths = ArrayList<Path>()
     private var current: Path? = null
+    private var lastX = 0f
+    private var lastY = 0f
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
@@ -41,12 +43,23 @@ class ScratchView @JvmOverloads constructor(
                 p.moveTo(event.x, event.y)
                 paths.add(p)
                 current = p
-                invalidate()
+                lastX = event.x; lastY = event.y
+                dirty(lastX, lastY, event.x, event.y)
                 return true
             }
             MotionEvent.ACTION_MOVE -> {
-                current?.lineTo(event.x, event.y)
-                invalidate()
+                val p = current ?: return false
+                var lx = lastX; var ly = lastY
+                for (h in 0 until event.historySize) {
+                    val hx = event.getHistoricalX(h); val hy = event.getHistoricalY(h)
+                    p.lineTo(hx, hy)
+                    dirty(lx, ly, hx, hy)
+                    lx = hx; ly = hy
+                }
+                val x = event.x; val y = event.y
+                p.lineTo(x, y)
+                dirty(lx, ly, x, y)
+                lastX = x; lastY = y
                 return true
             }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
@@ -58,6 +71,16 @@ class ScratchView @JvmOverloads constructor(
             }
         }
         return super.onTouchEvent(event)
+    }
+
+    /** 只刷新笔尖周围一小块（墨水屏局部刷新，比整块重绘跟手）。 */
+    private fun dirty(x0: Float, y0: Float, x1: Float, y1: Float) {
+        val pad = paint.strokeWidth + 2f
+        val l = (minOf(x0, x1) - pad).toInt().coerceAtLeast(0)
+        val t = (minOf(y0, y1) - pad).toInt().coerceAtLeast(0)
+        val r = (maxOf(x0, x1) + pad).toInt().coerceAtMost(width)
+        val b = (maxOf(y0, y1) + pad).toInt().coerceAtMost(height)
+        if (r > l && b > t) invalidate(l, t, r, b) else invalidate()
     }
 
     fun clear() {

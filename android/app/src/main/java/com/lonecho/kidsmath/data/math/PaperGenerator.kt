@@ -107,7 +107,7 @@ object PaperGenerator {
         fun addCmp(lhs: String, rhs: String) {
             val l = eval(lhs); val rr = eval(rhs)
             val sym = when { l > rr -> ">"; l < rr -> "<"; else -> "=" }
-            items.add("$lhs ○ $rhs" to sym)
+            items.add("$lhs（##）$rhs" to sym)
         }
         val a1 = r(rng, 5, 9); val b1 = r(rng, 5, 9)
         addCmp("$a1×$b1", (a1 * b1 + r(rng, -4, 5)).toString())
@@ -122,7 +122,7 @@ object PaperGenerator {
         addCmp("1米", "99厘米")
         addCmp("60厘米", "6米")
         addCmp("80厘米+20厘米", "1米")
-        val tpl = "在○里填上“>”“<”或“=”。\n" + items.chunked(2).joinToString("\n") { chunk -> chunk.joinToString("　　") { x -> x.first } }
+        val tpl = "在括号里填上“>”“<”或“=”。\n" + items.chunked(2).joinToString("\n") { chunk -> chunk.joinToString("　　") { x -> x.first } }
         return PaperItem(tpl, items.map { it.second })
     }
 
