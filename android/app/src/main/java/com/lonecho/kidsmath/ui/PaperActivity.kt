@@ -148,7 +148,7 @@ class PaperActivity : AppCompatActivity() {
         for (sec in p.sections) {
             listBox.addView(TextView(this).apply {
                 text = "${sec.heading}${sec.scoreNote}"
-                textSize = 14f
+                textSize = 16f
                 setTextColor(Color.BLACK)
                 setTypeface(android.graphics.Typeface.DEFAULT_BOLD)
                 setPadding(0, dp(10), 0, dp(4))
@@ -169,7 +169,7 @@ class PaperActivity : AppCompatActivity() {
                 } else {
                     col.addView(TextView(this).apply {
                         text = "$no. " + item.template
-                        textSize = 15f
+                        textSize = 17f
                         setTextColor(Color.BLACK)
                         setLineSpacing(dp(4).toFloat(), 1f)
                     })
@@ -179,7 +179,7 @@ class PaperActivity : AppCompatActivity() {
                     col.addView(area, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, h).apply { topMargin = dp(2) })
                     val av = TextView(this).apply {
                         text = ""
-                        textSize = 12f
+                        textSize = 14f
                         setTextColor(0xFF1E7B3C.toInt())
                         setPadding(dp(4), dp(2), 0, 0)
                         visibility = View.GONE
@@ -192,7 +192,7 @@ class PaperActivity : AppCompatActivity() {
         }
         listBox.addView(TextView(this).apply {
             text = "—— 试卷结束 ——"
-            textSize = 12f; setTextColor(0xFF444444.toInt()); gravity = Gravity.CENTER
+            textSize = 13f; setTextColor(0xFF444444.toInt()); gravity = Gravity.CENTER
             setPadding(0, dp(10), 0, dp(8))
         })
     }

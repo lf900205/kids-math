@@ -5,7 +5,6 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
-import android.graphics.Path
 import android.graphics.RectF
 import android.text.TextPaint
 import android.util.AttributeSet
@@ -14,11 +13,11 @@ import android.view.View
 import kotlin.math.max
 
 /**
- * 题目文字 + 「括号里直接手写」的视图（自己排版，不用蓝框）：
+ * 题目文字 + 「括号里直接手写」的视图（自己排版，无蓝框）：
  * 模板里「（##）」渲染成跟题目同字号的「（      ）」——括号里就是可写的地方。
- * - 带笔设备：笔直接写在括号里；
+ * - 带笔设备：笔直接写在括号里；电磁笔橡皮擦（TOOL_TYPE_ERASER/侧键）可擦掉笔迹；
  * - 手指设备：点括号 → 回调 [onBlankTap]，外面弹手写板/数字键盘，结果填回括号；
- * - 「看答案」：把答案写进括号。
+ * - 「看答案」：把答案写进括号；笔迹只局部刷新（dirty rect）。
  */
 class BlankTextView @JvmOverloads constructor(
     context: Context,
@@ -31,11 +30,11 @@ class BlankTextView @JvmOverloads constructor(
     private fun dp(v: Int) = v * density
 
     private val textPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-        textSize = dp(15f)
+        textSize = dp(17f)
         color = Color.parseColor("#1F2328")
     }
     private val answerPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-        textSize = dp(15f)
+        textSize = dp(17f)
         color = Color.parseColor("#1F2328")
         isFakeBoldText = true
     }
@@ -46,6 +45,9 @@ class BlankTextView @JvmOverloads constructor(
         strokeJoin = Paint.Join.ROUND
         color = Color.BLACK
     }
+    private val eraseRadius = dp(14f)
+    private val blankWidth = dp(92f)
+    private val lineHeight = dp(46f)
 
     private sealed class Tok {
         data class Txt(val s: String, val w: Float) : Tok()
@@ -58,20 +60,20 @@ class BlankTextView @JvmOverloads constructor(
 
     private val placed = ArrayList<Placed>()
     private var tokens: List<Tok> = emptyList()
-    private var lineHeight = dp(32)
     private var totalHeight = 0
     private var lastWidth = -1
-    private val blankFull = ArrayList<RectF>()
-    private val blankInner = ArrayList<RectF>()
-    private val strokeLists = ArrayList<MutableList<Path>>()
+    private var blankFull = ArrayList<RectF>()
+    private var blankInner = ArrayList<RectF>()
+    private var strokeLists: ArrayList<MutableList<InkStroke>> = ArrayList()
     private var typed: ArrayList<String> = ArrayList()
     private var images: ArrayList<Bitmap?> = ArrayList()
     private var answers: List<String> = emptyList()
     private var showAnswers = false
-    private var currentPath: Path? = null
+    private var currentStroke: InkStroke? = null
+    private var currentBlank = -1
+    private var erasing = false
     private var lastX = 0f
     private var lastY = 0f
-    private val blankW: Float get() = dp(58f)
 
     /** 手指点中某个括号时回调（blankIndex）。 */
     var onBlankTap: ((Int) -> Unit)? = null
@@ -80,11 +82,11 @@ class BlankTextView @JvmOverloads constructor(
         this.answers = answers
         this.showAnswers = showAnswers
         val n = template.split("（##）").size - 1
-        strokeLists.clear(); repeat(max(0, n)) { strokeLists.add(ArrayList()) }
+        strokeLists = ArrayList<MutableList<InkStroke>>().apply { repeat(max(0, n)) { add(ArrayList()) } }
         typed = ArrayList<String>().apply { repeat(max(0, n)) { add("") } }
         images = ArrayList<Bitmap?>().apply { repeat(max(0, n)) { add(null) } }
-        blankFull.clear(); repeat(max(0, n)) { blankFull.add(RectF()) }
-        blankInner.clear(); repeat(max(0, n)) { blankInner.add(RectF()) }
+        blankFull = ArrayList<RectF>().apply { repeat(max(0, n)) { add(RectF()) } }
+        blankInner = ArrayList<RectF>().apply { repeat(max(0, n)) { add(RectF()) } }
         tokens = tokenize(template)
         lastWidth = -1
         placed.clear()
@@ -113,6 +115,16 @@ class BlankTextView @JvmOverloads constructor(
         invalidate()
     }
 
+    private fun isEraser(event: MotionEvent): Boolean {
+        val tool = event.getToolType(0)
+        if (tool == MotionEvent.TOOL_TYPE_ERASER) return true
+        if (tool == MotionEvent.TOOL_TYPE_STYLUS) {
+            val btn = event.getButtonState()
+            if ((btn and MotionEvent.BUTTON_STYLUS_SECONDARY) != 0) return true
+        }
+        return false
+    }
+
     private fun tokenize(template: String): List<Tok> {
         val out = ArrayList<Tok>()
         val sb = StringBuilder()
@@ -129,7 +141,7 @@ class BlankTextView @JvmOverloads constructor(
         while (i < template.length) {
             if (template.startsWith(blankTok, i)) {
                 flush()
-                out.add(Tok.Blank(blankIdx++, blankW))
+                out.add(Tok.Blank(blankIdx++, blankWidth))
                 i += blankTok.length
                 continue
             }
@@ -157,7 +169,6 @@ class BlankTextView @JvmOverloads constructor(
                 is Tok.Newline -> { x = 0f; line++ }
                 is Tok.Space -> { if (x > 0f) x += t.w }
                 is Tok.Txt -> {
-                    // 标点不放行首
                     val isPunct = t.s.length == 1 && "，。；：、？！）】》”".contains(t.s)
                     if (x + t.w > limit && x > 0f && !isPunct) { line++; x = 0f }
                     placed.add(Placed(t, x, line))
@@ -170,7 +181,7 @@ class BlankTextView @JvmOverloads constructor(
                     if (t.index in blankFull.indices) blankFull[t.index] = RectF(x, top, x + t.w, top + lineHeight)
                     val parenW = textPaint.measureText("（")
                     if (t.index in blankInner.indices) {
-                        blankInner[t.index] = RectF(x + parenW + dp(1), top + dp(2), x + t.w - parenW - dp(1), top + lineHeight - dp(2))
+                        blankInner[t.index] = RectF(x + parenW + dp(1), top + dp(3), x + t.w - parenW - dp(1), top + lineHeight - dp(3))
                     }
                     x += t.w
                 }
@@ -195,15 +206,19 @@ class BlankTextView @JvmOverloads constructor(
         val baselineOffset = (lineHeight - (fm.descent - fm.ascent)) / 2f - fm.ascent
         val parenL = "（"
         val parenR = "）"
+        val clipR = android.graphics.Rect()
+        canvas.getClipBounds(clipR)
+        val dTop = clipR.top - paddingTop
+        val dBottom = clipR.bottom - paddingTop
         for (p in placed) {
             val top = p.line * lineHeight
+            if (top + lineHeight < dTop || top > dBottom) continue
             val baseY = top + baselineOffset
             when (val t = p.tok) {
                 is Tok.Txt -> canvas.drawText(t.s, p.x, baseY, textPaint)
                 is Tok.Space -> {}
                 is Tok.Newline -> {}
                 is Tok.Blank -> {
-                    // 括号和题目同字号
                     canvas.drawText(parenL, p.x, baseY, textPaint)
                     val rw = textPaint.measureText(parenR)
                     canvas.drawText(parenR, p.x + t.w - rw, baseY, textPaint)
@@ -215,11 +230,11 @@ class BlankTextView @JvmOverloads constructor(
                     } else if (t.index < images.size && images[t.index] != null) {
                         drawFitted(canvas, inner, images[t.index]!!)
                     } else {
-                        val paths = strokeLists.getOrNull(t.index)
-                        if (!paths.isNullOrEmpty()) {
+                        val list = strokeLists.getOrNull(t.index)
+                        if (!list.isNullOrEmpty()) {
                             canvas.save()
                             canvas.clipRect(inner)
-                            for (path in paths) canvas.drawPath(path, strokePaint)
+                            for (s in list) canvas.drawPath(s.path, strokePaint)
                             canvas.restore()
                         }
                     }
@@ -253,73 +268,116 @@ class BlankTextView @JvmOverloads constructor(
         val y = event.y - paddingTop
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
+                if (isEraser(event)) {
+                    erasing = true
+                    eraseAt(x, y)
+                    lastX = x; lastY = y
+                    return true
+                }
                 val i = blankInner.indexOfFirst { it.contains(x, y) }
                 if (i < 0) return false
-                val tool = event.getToolType(0)
-                if (tool == MotionEvent.TOOL_TYPE_FINGER) {
+                if (event.getToolType(0) == MotionEvent.TOOL_TYPE_FINGER) {
                     onBlankTap?.invoke(i)
                     return true
                 }
-                val p = Path()
-                p.moveTo(x, y)
-                strokeLists[i].add(p)
-                currentPath = p
+                erasing = false
+                val s = InkStroke()
+                s.add(x, y)
+                strokeLists[i].add(s)
+                currentStroke = s
+                currentBlank = i
                 lastX = x; lastY = y
                 parent?.requestDisallowInterceptTouchEvent(true)
-                invalidateBlank(i)
+                dirtySeg(x, y, x, y)
                 return true
             }
             MotionEvent.ACTION_MOVE -> {
-                val p = currentPath ?: return false
-                val i = blankIndexOfPath(p)
-                var lastHistX = lastX; var lastHistY = lastY
+                if (erasing) {
+                    for (h in 0 until event.historySize) eraseAt(event.getHistoricalX(h) - paddingLeft, event.getHistoricalY(h) - paddingTop)
+                    eraseAt(x, y)
+                    lastX = x; lastY = y
+                    return true
+                }
+                val s = currentStroke ?: return false
+                val inner = blankInner.getOrNull(currentBlank) ?: run { invalidate(); return false }
+                var l = Float.MAX_VALUE; var t = Float.MAX_VALUE; var r = -Float.MAX_VALUE; var b = -Float.MAX_VALUE
+                var lx = lastX; var ly = lastY
                 for (h in 0 until event.historySize) {
                     val hx = event.getHistoricalX(h) - paddingLeft
                     val hy = event.getHistoricalY(h) - paddingTop
-                    p.lineTo(hx, hy)
-                    dirtyRect(i, lastHistX, lastHistY, hx, hy)
-                    lastHistX = hx; lastHistY = hy
+                    if (Math.hypot((hx - lx).toDouble(), (hy - ly).toDouble()) < 1.2) continue
+                    s.add(hx, hy)
+                    if (hx < l) l = hx; if (hx > r) r = hx
+                    if (hy < t) t = hy; if (hy > b) b = hy
+                    lx = hx; ly = hy
                 }
-                p.lineTo(x, y)
-                dirtyRect(i, lastHistX, lastHistY, x, y)
+                if (Math.hypot((x - lx).toDouble(), (y - ly).toDouble()) >= 1.2) {
+                    s.add(x, y)
+                    if (x < l) l = x; if (x > r) r = x
+                    if (y < t) t = y; if (y > b) b = y
+                }
                 lastX = x; lastY = y
+                if (r >= l) {
+                    val pad = strokePaint.strokeWidth + 2
+                    val il = maxOf(inner.left, minOf(l, lx) - pad)
+                    val itop = maxOf(inner.top, minOf(t, ly) - pad)
+                    val ir = minOf(inner.right, maxOf(r, lx) + pad)
+                    val ib = minOf(inner.bottom, maxOf(b, ly) + pad)
+                    if (ir > il && ib > itop) {
+                        invalidate(
+                            (il + paddingLeft).toInt(),
+                            (itop + paddingTop).toInt(),
+                            (ir + paddingLeft).toInt(),
+                            (ib + paddingTop).toInt()
+                        )
+                    }
+                }
                 return true
             }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                currentPath?.lineTo(x, y)
-                currentPath = null
+                if (!erasing) currentStroke?.add(x, y)
+                erasing = false
+                currentStroke = null
+                currentBlank = -1
                 parent?.requestDisallowInterceptTouchEvent(false)
-                invalidate()
+                dirtySeg(lastX, lastY, x, y)
                 return true
             }
         }
         return super.onTouchEvent(event)
     }
 
-    private fun blankIndexOfPath(p: Path): Int {
-        for (i in strokeLists.indices) if (strokeLists[i].contains(p)) return i
-        return -1
+    private fun eraseAt(x: Float, y: Float) {
+        var changed = false
+        for (list in strokeLists) {
+            if (InkStroke.eraseIn(list, x, y, eraseRadius)) changed = true
+        }
+        if (changed) {
+            val pad = eraseRadius + 4f * density
+            invalidate(
+                (x - pad + paddingLeft).toInt().coerceAtLeast(0),
+                (y - pad + paddingTop).toInt().coerceAtLeast(0),
+                (x + pad + paddingLeft).toInt(),
+                (y + pad + paddingTop).toInt()
+            )
+        }
     }
 
-    private fun dirtyRect(blankIdx: Int, x0: Float, y0: Float, x1: Float, y1: Float) {
-        val pad = dp(6)
-        val l = minOf(x0, x1) - pad; val r = maxOf(x0, x1) + pad
-        val t = minOf(y0, y1) - pad; val b = maxOf(y0, y1) + pad
+    private fun dirtySeg(x0: Float, y0: Float, x1: Float, y1: Float) {
+        val inner = blankInner.getOrNull(currentBlank)
+        val pad = strokePaint.strokeWidth + 2
+        var il = minOf(x0, x1) - pad; var ir = maxOf(x0, x1) + pad
+        var itop = minOf(y0, y1) - pad; var ibot = maxOf(y0, y1) + pad
+        if (inner != null) {
+            il = maxOf(inner.left, il); itop = maxOf(inner.top, itop)
+            ir = minOf(inner.right, ir); ibot = minOf(inner.bottom, ibot)
+        }
+        if (ir <= il || ibot <= itop) return
         invalidate(
-            (l + paddingLeft).toInt().coerceAtLeast(0),
-            (t + paddingTop).toInt().coerceAtLeast(0),
-            (r + paddingLeft).toInt(),
-            (b + paddingTop).toInt()
-        )
-    }
-
-    private fun invalidateBlank(i: Int) {
-        val r = blankInner.getOrNull(i) ?: run { invalidate(); return }
-        invalidate(
-            (r.left + paddingLeft).toInt().coerceAtLeast(0),
-            (r.top + paddingTop).toInt().coerceAtLeast(0),
-            (r.right + paddingLeft).toInt(),
-            (r.bottom + paddingTop).toInt()
+            (il + paddingLeft).toInt().coerceAtLeast(0),
+            (itop + paddingTop).toInt().coerceAtLeast(0),
+            (ir + paddingLeft).toInt(),
+            (ibot + paddingTop).toInt()
         )
     }
 }
