@@ -5,14 +5,19 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import android.graphics.PorterDuff
 import android.util.AttributeSet
 import android.view.MotionEvent
 import android.view.View
 
 /**
  * 草稿本 / 空白书写区：笔 / 手指自由写（不识别）。
- * - 笔迹局部刷新（只重绘笔尖附近一小块）；
- * - 支持电磁笔橡皮擦（MotionEvent.TOOL_TYPE_ERASER，或笔身侧键）——擦掉经过的笔迹。
+ *
+ * 墨水屏手写延迟优化（关键，勿回退）：
+ * - 笔迹直接画进一张位图，MOVE 时只画新增的一小段，每帧耗时与笔画长度无关；
+ * - 每次 MOVE 只 postInvalidateOnAnimation 重绘笔尖附近一小块，一帧最多一次；
+ * - ACTION_DOWN 时 requestUnbufferedDispatch，让笔事件立刻送达；
+ * - 支持电磁笔橡皮擦（TOOL_TYPE_ERASER / 笔身侧键）局部擦除。
  */
 class ScratchView @JvmOverloads constructor(
     context: Context,
@@ -27,18 +32,37 @@ class ScratchView @JvmOverloads constructor(
         strokeWidth = 4f * density
         strokeCap = Paint.Cap.ROUND
         strokeJoin = Paint.Join.ROUND
-        isAntiAlias = true
+        isAntiAlias = false
     }
     private val strokes = ArrayList<InkStroke>()
-    private var current: InkStroke? = null
+    private var ink: Bitmap? = null
+    private var inkCanvas: Canvas? = null
     private var erasing = false
     private var lastX = 0f
     private var lastY = 0f
     private val eraseRadius = 14f * density
 
+    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+        super.onSizeChanged(w, h, oldw, oldh)
+        rebuildInk()
+    }
+
+    private fun rebuildInk() {
+        val w = width
+        val h = height
+        if (w <= 0 || h <= 0) return
+        ink?.recycle()
+        val b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val c = Canvas(b)
+        for (s in strokes) c.drawPath(s.path, paint)
+        ink = b
+        inkCanvas = c
+    }
+
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
-        for (s in strokes) canvas.drawPath(s.path, paint)
+        val b = ink ?: return
+        if (!b.isRecycled) canvas.drawBitmap(b, 0f, 0f, null)
     }
 
     private fun isEraser(event: MotionEvent): Boolean {
@@ -56,6 +80,7 @@ class ScratchView @JvmOverloads constructor(
         val y = event.y
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
+                requestUnbufferedDispatch(event)
                 parent?.requestDisallowInterceptTouchEvent(true)
                 if (isEraser(event)) {
                     erasing = true
@@ -64,12 +89,14 @@ class ScratchView @JvmOverloads constructor(
                     return true
                 }
                 erasing = false
+                val c = inkCanvas
+                if (c == null) { rebuildInk(); if (inkCanvas == null) return false }
                 val s = InkStroke()
                 s.add(x, y)
                 strokes.add(s)
-                current = s
+                inkCanvas?.drawPoint(x, y, paint)
                 lastX = x; lastY = y
-                dirtyBox(x, y, x, y, paint.strokeWidth + 2f)
+                invalidateArea(x, y, x, y)
                 return true
             }
             MotionEvent.ACTION_MOVE -> {
@@ -79,32 +106,42 @@ class ScratchView @JvmOverloads constructor(
                     lastX = x; lastY = y
                     return true
                 }
-                val s = current ?: return false
-                var l = Float.MAX_VALUE; var t = Float.MAX_VALUE; var r = -Float.MAX_VALUE; var b = -Float.MAX_VALUE
-                var lx = lastX; var ly = lastY
+                val c = inkCanvas ?: return false
+                val s = strokes.lastOrNull() ?: return false
+                var lx = lastX
+                var ly = lastY
+                var minL = Float.MAX_VALUE
+                var minT = Float.MAX_VALUE
+                var maxR = -Float.MAX_VALUE
+                var maxB = -Float.MAX_VALUE
                 for (h in 0 until event.historySize) {
-                    val hx = event.getHistoricalX(h); val hy = event.getHistoricalY(h)
-                    if (Math.hypot((hx - lx).toDouble(), (hy - ly).toDouble()) < 1.2) continue
+                    val hx = event.getHistoricalX(h)
+                    val hy = event.getHistoricalY(h)
+                    if (Math.hypot((hx - lx).toDouble(), (hy - ly).toDouble()) < 1.0) continue
                     s.add(hx, hy)
-                    if (hx < l) l = hx; if (hx > r) r = hx
-                    if (hy < t) t = hy; if (hy > b) b = hy
+                    c.drawLine(lx, ly, hx, hy, paint)
+                    if (hx < minL) minL = hx
+                    if (hx > maxR) maxR = hx
+                    if (hy < minT) minT = hy
+                    if (hy > maxB) maxB = hy
                     lx = hx; ly = hy
                 }
-                if (Math.hypot((x - lx).toDouble(), (y - ly).toDouble()) >= 1.2) {
+                if (Math.hypot((x - lx).toDouble(), (y - ly).toDouble()) >= 1.0) {
                     s.add(x, y)
-                    if (x < l) l = x; if (x > r) r = x
-                    if (y < t) t = y; if (y > b) b = y
+                    c.drawLine(lx, ly, x, y, paint)
+                    if (x < minL) minL = x
+                    if (x > maxR) maxR = x
+                    if (y < minT) minT = y
+                    if (y > maxB) maxB = y
                 }
                 lastX = x; lastY = y
-                if (r >= l) dirtyBox(l, t, r, b, paint.strokeWidth + 2f)
+                if (maxR >= minL) invalidateArea(minL, minT, maxR, maxB) else invalidateArea(x, y, x, y)
                 return true
             }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                if (!erasing) current?.add(x, y)
                 erasing = false
-                current = null
                 parent?.requestDisallowInterceptTouchEvent(false)
-                dirtyBox(lastX, lastY, x, y, paint.strokeWidth + 2f)
+                invalidateArea(x, y, x, y)
                 return true
             }
         }
@@ -113,21 +150,24 @@ class ScratchView @JvmOverloads constructor(
 
     private fun eraseAt(x: Float, y: Float) {
         if (InkStroke.eraseIn(strokes, x, y, eraseRadius)) {
-            dirtyBox(x - eraseRadius, y - eraseRadius, x + eraseRadius, y + eraseRadius, 4f * density)
+            // 擦除后整张位图重画（擦除是低频操作，不影响书写流畅度）
+            rebuildInk()
+            invalidate()
         }
     }
 
-    private fun dirtyBox(l: Float, t: Float, r: Float, b: Float, pad: Float) {
-        val il = (l - pad).toInt().coerceAtLeast(0)
-        val it = (t - pad).toInt().coerceAtLeast(0)
-        val ir = (r + pad).toInt().coerceAtMost(width)
-        val ib = (b + pad).toInt().coerceAtMost(height)
-        if (ir > il && ib > it) invalidate(il, it, ir, ib) else invalidate()
+    private fun invalidateArea(l: Float, t: Float, r: Float, b: Float) {
+        val pad = paint.strokeWidth + 2f
+        val il = (minOf(l, r) - pad).toInt().coerceAtLeast(0)
+        val it = (minOf(t, b) - pad).toInt().coerceAtLeast(0)
+        val ir = (maxOf(l, r) + pad).toInt().coerceAtMost(width)
+        val ib = (maxOf(t, b) + pad).toInt().coerceAtMost(height)
+        if (ir > il && ib > it) postInvalidateOnAnimation(il, it, ir, ib) else postInvalidateOnAnimation()
     }
 
     fun clear() {
         strokes.clear()
-        current = null
+        inkCanvas?.drawColor(Color.TRANSPARENT, PorterDuff.Mode.CLEAR)
         invalidate()
     }
 

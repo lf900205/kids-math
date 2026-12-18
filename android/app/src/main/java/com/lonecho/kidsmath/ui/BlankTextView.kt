@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import android.graphics.Rect
 import android.graphics.RectF
 import android.text.TextPaint
 import android.util.AttributeSet
@@ -13,11 +14,14 @@ import android.view.View
 import kotlin.math.max
 
 /**
- * 题目文字 + 「括号里直接手写」的视图（自己排版，无蓝框）：
- * 模板里「（##）」渲染成跟题目同字号的「（      ）」——括号里就是可写的地方。
- * - 带笔设备：笔直接写在括号里；电磁笔橡皮擦（TOOL_TYPE_ERASER/侧键）可擦掉笔迹；
- * - 手指设备：点括号 → 回调 [onBlankTap]，外面弹手写板/数字键盘，结果填回括号；
- * - 「看答案」：把答案写进括号；笔迹只局部刷新（dirty rect）。
+ * 题目文字 + 「括号里直接手写」的视图（自己排版，无蓝框）。
+ *
+ * 墨水屏手写延迟优化（关键，勿回退）：
+ * 1. 每个括号的笔迹画进它自己的小位图（ink layer）：MOVE 时只把「新增的那一小段」画进位图，
+ *    每帧耗时与笔画已写多长无关（旧实现每帧重画整条 Path，越写越卡、写完才一次性显示）。
+ * 2. 每次 MOVE 只 postInvalidateOnAnimation 请求重绘笔尖附近一小块，一帧最多一次，不会堆积。
+ * 3. ACTION_DOWN 时 requestUnbufferedDispatch：让系统把笔的事件立刻送来，不按帧合并。
+ * 4. 笔迹画笔关抗锯齿（墨水屏上更快更锐利）。
  */
 class BlankTextView @JvmOverloads constructor(
     context: Context,
@@ -38,12 +42,13 @@ class BlankTextView @JvmOverloads constructor(
         color = Color.parseColor("#1F2328")
         isFakeBoldText = true
     }
-    private val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+    private val strokePaint = Paint().apply {
         style = Paint.Style.STROKE
-        strokeWidth = dp(2.2f)
+        strokeWidth = dp(2.4f)
         strokeCap = Paint.Cap.ROUND
         strokeJoin = Paint.Join.ROUND
         color = Color.BLACK
+        isAntiAlias = false
     }
     private val eraseRadius = dp(14f)
     private val blankWidth = dp(92f)
@@ -65,11 +70,14 @@ class BlankTextView @JvmOverloads constructor(
     private var blankFull = ArrayList<RectF>()
     private var blankInner = ArrayList<RectF>()
     private var strokeLists: ArrayList<MutableList<InkStroke>> = ArrayList()
+    private var inkBmps: ArrayList<Bitmap?> = ArrayList()
+    private var inkCanvases: ArrayList<Canvas?> = ArrayList()
     private var typed: ArrayList<String> = ArrayList()
     private var images: ArrayList<Bitmap?> = ArrayList()
     private var answers: List<String> = emptyList()
     private var showAnswers = false
     private var currentStroke: InkStroke? = null
+    private var currentInk: Canvas? = null
     private var currentBlank = -1
     private var erasing = false
     private var lastX = 0f
@@ -81,12 +89,15 @@ class BlankTextView @JvmOverloads constructor(
     fun setContent(template: String, answers: List<String>, showAnswers: Boolean) {
         this.answers = answers
         this.showAnswers = showAnswers
-        val n = template.split("（##）").size - 1
-        strokeLists = ArrayList<MutableList<InkStroke>>().apply { repeat(max(0, n)) { add(ArrayList()) } }
-        typed = ArrayList<String>().apply { repeat(max(0, n)) { add("") } }
-        images = ArrayList<Bitmap?>().apply { repeat(max(0, n)) { add(null) } }
-        blankFull = ArrayList<RectF>().apply { repeat(max(0, n)) { add(RectF()) } }
-        blankInner = ArrayList<RectF>().apply { repeat(max(0, n)) { add(RectF()) } }
+        val n = max(0, template.split("（##）").size - 1)
+        recycleInk()
+        strokeLists = ArrayList<MutableList<InkStroke>>().apply { repeat(n) { add(ArrayList()) } }
+        inkBmps = ArrayList<Bitmap?>().apply { repeat(n) { add(null) } }
+        inkCanvases = ArrayList<Canvas?>().apply { repeat(n) { add(null) } }
+        typed = ArrayList<String>().apply { repeat(n) { add("") } }
+        images = ArrayList<Bitmap?>().apply { repeat(n) { add(null) } }
+        blankFull = ArrayList<RectF>().apply { repeat(n) { add(RectF()) } }
+        blankInner = ArrayList<RectF>().apply { repeat(n) { add(RectF()) } }
         tokens = tokenize(template)
         lastWidth = -1
         placed.clear()
@@ -104,6 +115,7 @@ class BlankTextView @JvmOverloads constructor(
         typed[index] = text
         images[index] = null
         strokeLists[index].clear()
+        clearInk(index)
         invalidate()
     }
 
@@ -112,7 +124,39 @@ class BlankTextView @JvmOverloads constructor(
         images[index] = bmp
         typed[index] = ""
         strokeLists[index].clear()
+        clearInk(index)
         invalidate()
+    }
+
+    private fun recycleInk() {
+        for (b in inkBmps) b?.recycle()
+        inkBmps = ArrayList()
+        inkCanvases = ArrayList()
+    }
+
+    private fun clearInk(index: Int) {
+        val b = inkBmps.getOrNull(index) ?: return
+        if (b.isRecycled) { inkBmps[index] = null; inkCanvases[index] = null; return }
+        inkCanvases.getOrNull(index)?.drawColor(Color.TRANSPARENT, android.graphics.PorterDuff.Mode.CLEAR)
+    }
+
+    /** 取（必要时创建）某个括号的笔迹位图；尺寸跟括号内框一致。 */
+    private fun ensureInk(index: Int, inner: RectF): Canvas? {
+        if (index !in inkBmps.indices) return null
+        val w = inner.width().toInt()
+        val h = inner.height().toInt()
+        if (w <= 0 || h <= 0) return null
+        val old = inkBmps[index]
+        if (old != null && !old.isRecycled && old.width == w && old.height == h) {
+            return inkCanvases[index]
+        }
+        old?.recycle()
+        val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val c = Canvas(bmp)
+        for (s in strokeLists.getOrNull(index).orEmpty()) c.drawPath(s.path, strokePaint)
+        inkBmps[index] = bmp
+        inkCanvases[index] = c
+        return c
     }
 
     private fun isEraser(event: MotionEvent): Boolean {
@@ -206,13 +250,13 @@ class BlankTextView @JvmOverloads constructor(
         val baselineOffset = (lineHeight - (fm.descent - fm.ascent)) / 2f - fm.ascent
         val parenL = "（"
         val parenR = "）"
-        val clipR = android.graphics.Rect()
-        canvas.getClipBounds(clipR)
-        val dTop = clipR.top - paddingTop
-        val dBottom = clipR.bottom - paddingTop
+        val clip = Rect()
+        canvas.getClipBounds(clip)
+        val clipTop = clip.top - paddingTop
+        val clipBottom = clip.bottom - paddingTop
         for (p in placed) {
             val top = p.line * lineHeight
-            if (top + lineHeight < dTop || top > dBottom) continue
+            if (top + lineHeight < clipTop || top > clipBottom) continue
             val baseY = top + baselineOffset
             when (val t = p.tok) {
                 is Tok.Txt -> canvas.drawText(t.s, p.x, baseY, textPaint)
@@ -230,13 +274,15 @@ class BlankTextView @JvmOverloads constructor(
                     } else if (t.index < images.size && images[t.index] != null) {
                         drawFitted(canvas, inner, images[t.index]!!)
                     } else {
-                        val list = strokeLists.getOrNull(t.index)
-                        if (!list.isNullOrEmpty()) {
-                            canvas.save()
-                            canvas.clipRect(inner)
-                            for (s in list) canvas.drawPath(s.path, strokePaint)
-                            canvas.restore()
+                        var bmp = inkBmps.getOrNull(t.index)
+                        if (bmp != null && !bmp.isRecycled &&
+                            (bmp.width != inner.width().toInt() || bmp.height != inner.height().toInt())
+                        ) {
+                            bmp = null
+                            ensureInk(t.index, inner)
+                            bmp = inkBmps.getOrNull(t.index)
                         }
+                        if (bmp != null && !bmp.isRecycled) canvas.drawBitmap(bmp, null, inner, null)
                     }
                 }
             }
@@ -263,15 +309,27 @@ class BlankTextView @JvmOverloads constructor(
         canvas.drawBitmap(bmp, null, dst, null)
     }
 
+    /** 只请求重绘一小块（一帧最多一次，由系统合并）。 */
+    private fun invalidateArea(l: Float, t: Float, r: Float, b: Float) {
+        val pad = strokePaint.strokeWidth + 2f
+        val il = (minOf(l, r) - pad + paddingLeft).toInt().coerceAtLeast(0)
+        val it = (minOf(t, b) - pad + paddingTop).toInt().coerceAtLeast(0)
+        val ir = (maxOf(l, r) + pad + paddingLeft).toInt().coerceAtMost(width)
+        val ib = (maxOf(t, b) + pad + paddingTop).toInt().coerceAtMost(height)
+        if (ir > il && ib > it) postInvalidateOnAnimation(il, it, ir, ib)
+    }
+
     override fun onTouchEvent(event: MotionEvent): Boolean {
         val x = event.x - paddingLeft
         val y = event.y - paddingTop
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
+                requestUnbufferedDispatch(event)
                 if (isEraser(event)) {
                     erasing = true
                     eraseAt(x, y)
                     lastX = x; lastY = y
+                    parent?.requestDisallowInterceptTouchEvent(true)
                     return true
                 }
                 val i = blankInner.indexOfFirst { it.contains(x, y) }
@@ -281,66 +339,73 @@ class BlankTextView @JvmOverloads constructor(
                     return true
                 }
                 erasing = false
+                val inner = blankInner[i]
+                val ink = ensureInk(i, inner) ?: return false
                 val s = InkStroke()
                 s.add(x, y)
                 strokeLists[i].add(s)
                 currentStroke = s
                 currentBlank = i
+                currentInk = ink
+                ink.drawPoint(x - inner.left, y - inner.top, strokePaint)
                 lastX = x; lastY = y
                 parent?.requestDisallowInterceptTouchEvent(true)
-                dirtySeg(x, y, x, y)
+                invalidateArea(x, y, x, y)
                 return true
             }
             MotionEvent.ACTION_MOVE -> {
                 if (erasing) {
-                    for (h in 0 until event.historySize) eraseAt(event.getHistoricalX(h) - paddingLeft, event.getHistoricalY(h) - paddingTop)
+                    for (h in 0 until event.historySize) {
+                        eraseAt(event.getHistoricalX(h) - paddingLeft, event.getHistoricalY(h) - paddingTop)
+                    }
                     eraseAt(x, y)
                     lastX = x; lastY = y
                     return true
                 }
                 val s = currentStroke ?: return false
-                val inner = blankInner.getOrNull(currentBlank) ?: run { invalidate(); return false }
-                var l = Float.MAX_VALUE; var t = Float.MAX_VALUE; var r = -Float.MAX_VALUE; var b = -Float.MAX_VALUE
-                var lx = lastX; var ly = lastY
+                val ink = currentInk ?: return false
+                val inner = blankInner.getOrNull(currentBlank) ?: return false
+                var lx = lastX
+                var ly = lastY
+                var minL = Float.MAX_VALUE
+                var minT = Float.MAX_VALUE
+                var maxR = -Float.MAX_VALUE
+                var maxB = -Float.MAX_VALUE
                 for (h in 0 until event.historySize) {
                     val hx = event.getHistoricalX(h) - paddingLeft
                     val hy = event.getHistoricalY(h) - paddingTop
-                    if (Math.hypot((hx - lx).toDouble(), (hy - ly).toDouble()) < 1.2) continue
+                    if (Math.hypot((hx - lx).toDouble(), (hy - ly).toDouble()) < 1.0) continue
                     s.add(hx, hy)
-                    if (hx < l) l = hx; if (hx > r) r = hx
-                    if (hy < t) t = hy; if (hy > b) b = hy
+                    ink.drawLine(lx - inner.left, ly - inner.top, hx - inner.left, hy - inner.top, strokePaint)
+                    if (hx < minL) minL = hx
+                    if (hx > maxR) maxR = hx
+                    if (hy < minT) minT = hy
+                    if (hy > maxB) maxB = hy
                     lx = hx; ly = hy
                 }
-                if (Math.hypot((x - lx).toDouble(), (y - ly).toDouble()) >= 1.2) {
+                if (Math.hypot((x - lx).toDouble(), (y - ly).toDouble()) >= 1.0) {
                     s.add(x, y)
-                    if (x < l) l = x; if (x > r) r = x
-                    if (y < t) t = y; if (y > b) b = y
+                    ink.drawLine(lx - inner.left, ly - inner.top, x - inner.left, y - inner.top, strokePaint)
+                    if (x < minL) minL = x
+                    if (x > maxR) maxR = x
+                    if (y < minT) minT = y
+                    if (y > maxB) maxB = y
                 }
                 lastX = x; lastY = y
-                if (r >= l) {
-                    val pad = strokePaint.strokeWidth + 2
-                    val il = maxOf(inner.left, minOf(l, lx) - pad)
-                    val itop = maxOf(inner.top, minOf(t, ly) - pad)
-                    val ir = minOf(inner.right, maxOf(r, lx) + pad)
-                    val ib = minOf(inner.bottom, maxOf(b, ly) + pad)
-                    if (ir > il && ib > itop) {
-                        invalidate(
-                            (il + paddingLeft).toInt(),
-                            (itop + paddingTop).toInt(),
-                            (ir + paddingLeft).toInt(),
-                            (ib + paddingTop).toInt()
-                        )
-                    }
+                if (maxR >= minL) {
+                    invalidateArea(minL, minT, maxR, maxB)
+                } else {
+                    invalidateArea(x, y, x, y)
                 }
                 return true
             }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                if (!erasing) currentStroke?.add(x, y)
                 erasing = false
                 currentStroke = null
+                currentInk = null
                 currentBlank = -1
                 parent?.requestDisallowInterceptTouchEvent(false)
-                dirtySeg(lastX, lastY, x, y)
+                invalidateArea(x, y, x, y)
                 return true
             }
         }
@@ -348,36 +413,21 @@ class BlankTextView @JvmOverloads constructor(
     }
 
     private fun eraseAt(x: Float, y: Float) {
-        var changed = false
-        for (list in strokeLists) {
-            if (InkStroke.eraseIn(list, x, y, eraseRadius)) changed = true
+        for (i in strokeLists.indices) {
+            val list = strokeLists[i]
+            if (InkStroke.eraseIn(list, x, y, eraseRadius)) {
+                // 有变化：重建这个括号的笔迹位图
+                val inner = blankInner.getOrNull(i) ?: continue
+                val bmp = inkBmps.getOrNull(i)
+                if (bmp != null && !bmp.isRecycled) {
+                    val c = inkCanvases.getOrNull(i)
+                    if (c != null) {
+                        c.drawColor(Color.TRANSPARENT, android.graphics.PorterDuff.Mode.CLEAR)
+                        for (s in list) c.drawPath(s.path, strokePaint)
+                    }
+                }
+                invalidateArea(inner.left, inner.top, inner.right, inner.bottom)
+            }
         }
-        if (changed) {
-            val pad = eraseRadius + 4f * density
-            invalidate(
-                (x - pad + paddingLeft).toInt().coerceAtLeast(0),
-                (y - pad + paddingTop).toInt().coerceAtLeast(0),
-                (x + pad + paddingLeft).toInt(),
-                (y + pad + paddingTop).toInt()
-            )
-        }
-    }
-
-    private fun dirtySeg(x0: Float, y0: Float, x1: Float, y1: Float) {
-        val inner = blankInner.getOrNull(currentBlank)
-        val pad = strokePaint.strokeWidth + 2
-        var il = minOf(x0, x1) - pad; var ir = maxOf(x0, x1) + pad
-        var itop = minOf(y0, y1) - pad; var ibot = maxOf(y0, y1) + pad
-        if (inner != null) {
-            il = maxOf(inner.left, il); itop = maxOf(inner.top, itop)
-            ir = minOf(inner.right, ir); ibot = minOf(inner.bottom, ibot)
-        }
-        if (ir <= il || ibot <= itop) return
-        invalidate(
-            (il + paddingLeft).toInt().coerceAtLeast(0),
-            (itop + paddingTop).toInt().coerceAtLeast(0),
-            (ir + paddingLeft).toInt(),
-            (ibot + paddingTop).toInt()
-        )
     }
 }
