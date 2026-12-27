@@ -70,13 +70,8 @@ jobs:
           generate_release_notes: true
 
       # 部署到 xuexi.lonecho.com：app/app-release.apk + app/version.json（App 自动更新用）
-      # 需要仓库 Secrets：IMAGE_SSH_PASS / IMAGE_HOST / IMAGE_USER / IMAGE_PORT
-      - name: Deploy version.json + APK to xuexi.lonecho.com
-        env:
-          IMAGE_SSH_PASS: ${{ secrets.IMAGE_SSH_PASS }}
-          IMAGE_HOST: ${{ secrets.IMAGE_HOST }}
-          IMAGE_USER: ${{ secrets.IMAGE_USER }}
-          IMAGE_PORT: ${{ secrets.IMAGE_PORT }}
+      # 注：当前仓库没有 IMAGE_* Secrets，部署交给仓库外的手动/定时脚本；这里只产出部署文件并上传 artifact。
+      - name: Stage deploy files (app/version.json + app-release.apk)
         run: |
           set -eu
           TAG="${GITHUB_REF_NAME#v}"
@@ -86,7 +81,7 @@ jobs:
           NOTES="$(git log -1 --pretty=%B)"
           mkdir -p out/app
           cp "$APK" out/app/app-release.apk
-          python3 - "$VERSION_CODE" "$TAG" "$SHA" "$NOTES" > out/app/version.json <<'EOF'
+          python3 - "$VERSION_CODE" "$TAG" "$SHA" "$NOTES" > out/app/version.json <<'EOF2'
           import json, sys
           vc, vn, sha, notes = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4]
           print(json.dumps({
@@ -96,13 +91,11 @@ jobs:
               "sha256": sha,
               "notes": notes.strip() or "问题修复与优化",
           }, ensure_ascii=False))
-          EOF
-          sudo apt-get update -qq && sudo apt-get install -y -qq sshpass >/dev/null
-          sshpass -p "$IMAGE_SSH_PASS" ssh -o StrictHostKeyChecking=no -p "${IMAGE_PORT:-22}" "$IMAGE_USER@$IMAGE_HOST" \
-            'mkdir -p /www/wwwroot/xuexi.lonecho.com/app && chmod 755 /www/wwwroot/xuexi.lonecho.com/app'
-          sshpass -p "$IMAGE_SSH_PASS" scp -o StrictHostKeyChecking=no -P "${IMAGE_PORT:-22}" \
-            out/app/app-release.apk "$IMAGE_USER@$IMAGE_HOST:/www/wwwroot/xuexi.lonecho.com/app/app-release.apk.tmp"
-          sshpass -p "$IMAGE_SSH_PASS" scp -o StrictHostKeyChecking=no -P "${IMAGE_PORT:-22}" \
-            out/app/version.json "$IMAGE_USER@$IMAGE_HOST:/www/wwwroot/xuexi.lonecho.com/app/version.json.tmp"
-          sshpass -p "$IMAGE_SSH_PASS" ssh -o StrictHostKeyChecking=no -p "${IMAGE_PORT:-22}" "$IMAGE_USER@$IMAGE_HOST" \
-            'cd /www/wwwroot/xuexi.lonecho.com/app && mv -f app-release.apk.tmp app-release.apk && mv -f version.json.tmp version.json && chmod 644 app-release.apk version.json'
+          EOF2
+
+      - name: Upload deploy files
+        uses: actions/upload-artifact@v4
+        with:
+          name: xuexi-app-deploy
+          path: out/app/
+          if-no-files-found: error
