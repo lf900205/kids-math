@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ic_launcher_background">#2F6BFF</color>
+
+    <color name="bg">#F5F7FB</color>
+    <color name="surface">#FFFFFF</color>
+    <color name="ink">#1F2328</color>
+    <color name="ink_soft">#6B7280</color>
+    <color name="line">#D9DEE5</color>
+    <color name="primary">#2F6BFF</color>
+    <color name="online">#2E9E5B</color>
+    <color name="offline">#E04B3A</color>
+</resources>
