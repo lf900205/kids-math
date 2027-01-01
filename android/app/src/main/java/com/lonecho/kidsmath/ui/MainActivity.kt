@@ -149,6 +149,21 @@ class MainActivity : AppCompatActivity() {
                     statusProgress.text = "$newProgress%"
                 }
             }
+
+            // WebView 默认不显示 JS 的 alert()——网页里「请先出卷」这类提示会静默消失，
+            // 表现成「点了没反应」。这里补上：用系统 Toast 显示（不阻塞页面）。
+            override fun onJsAlert(
+                view: WebView?,
+                url: String?,
+                message: String?,
+                result: android.webkit.JsResult?,
+            ): Boolean {
+                if (!message.isNullOrBlank()) {
+                    Toast.makeText(this@MainActivity, message, Toast.LENGTH_SHORT).show()
+                }
+                result?.confirm()
+                return true
+            }
         }
 
         web.webViewClient = object : WebViewClient() {
@@ -295,3 +310,4 @@ class MainActivity : AppCompatActivity() {
         }
     }
 }
+
